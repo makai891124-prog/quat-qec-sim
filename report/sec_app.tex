@@ -1,0 +1,30 @@
+\section*{附录 A：复现与文件清单}
+\addcontentsline{toc}{section}{附录 A：复现与文件清单}
+
+所有代码与结果位于开源仓库 \code{github.com/makai891124-prog/quat-qec-sim}。运行环境：Python 3.10.11、numpy 2.2.6、torch 2.5.1+cu121；GPU RTX 4070 Ti SUPER (16 GB)；CPU i7-14650HX。下列命令均在仓库根目录运行；所有实验需要 numpy 与 torch（无 GPU 时自动退回 CPU，但大规模比特数与 E4/E5 会明显变慢），作图另需 matplotlib。
+
+\begin{center}\small
+\begin{tabularx}{\textwidth}{@{}p{3.6cm}p{4.9cm}X@{}}
+\toprule
+文件 & 命令 & 内容 / 输出\\
+\midrule
+\code{qsv.py} & --- & 四元数浮点态矢引擎 \code{QuatSV} 与 complex128 参考 \code{RefSV}\\
+\code{tests/test\_qsv.py} & \code{python -m unittest discover tests} & 6 项一致性测试（5 通过，1 可选项跳过）\\
+\code{quat\_prims.py} & --- & 四元数原语 \code{quat\_mul}/\code{quat\_exp}/并行与顺序扫描（独立实现）\\
+\code{exp\_e1.py} & \code{python exp\_e1.py} & E1：引擎认证、精度阶梯、吞吐 $\to$ \code{results/e1\_engine.json}\\
+\code{algos.py} & \code{python algos.py [grover dj shor ghz rcs otoc]} & E2：算法族 $\to$ \code{e2\_algos.json}\\
+\code{qec.py}、\code{qec\_fast.py} & --- & 稳定子码、确定性相干误差模型、译码器、精确逻辑通道\\
+\code{exp\_qec1.py} & \code{python exp\_qec1.py} & E3：code-capacity $\to$ \code{e3\_qec.json}\\
+\code{exp\_qec2.py} & \code{python -u exp\_qec2.py [circuit static varying engine\_long precision]} & E4：电路级、静态/变错误长时、引擎长时、精度压力 $\to$ \code{e4\_longrun.json}\\
+\code{exp\_nn.py} & \code{python -u exp\_nn.py [static varying]} & E5：神经代理 $\to$ \code{e5\_nn.json}\\
+\code{make\_figs.py} & \code{python make\_figs.py [e1..e5]} & 图 $\to$ \code{results/fig/}\\
+\code{report/report.tex} & \code{tectonic -X compile report.tex} & 本报告\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\paragraph{依赖与可选项。}E5 所用的 \code{quat\_mul}、\code{quat\_exp}、\code{parallel\_quat\_scan} 均在本仓库的 \code{quat\_prims.py} 中按教科书四元数代数独立实现（并行与顺序扫描最大差 $1.4\times10^{-15}$，由 \code{test\_quat\_prims\_scan} 检验），仓库自包含、无私有依赖。\code{exp\_e1.py} 与 \code{tests/test\_qsv.py} 会在可导入名为 \code{exact\_reference} 的外部精确模拟器时多做一项交叉核对，缺失则自动跳过。
+
+\paragraph{独立复跑记录。}发布前在一份干净副本（不含 \code{report/}，删除了已有的 E5 结果）中重跑了 \code{python -u exp\_nn.py static}：\code{e5\_nn.json} 静态部分的 492 个数值中有 476 个与已发表结果\textbf{逐比特相同}（含 CUDA 上训练的 GRU），其余 16 个均为墙钟耗时字段 \code{sec}。
+
+\paragraph{确定性。}所有实验没有随机数发生器输入：门序列取自 Weyl/黄金比例低差异序列，电路种子固定；神经模型训练的随机种子固定，多起点择优仅依据训练集 MSE。

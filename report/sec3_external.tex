@@ -1,0 +1,65 @@
+\section{外部可信数据：最新实验、路线图与资源估算}
+
+数据由独立检索得到；发布前已逐条核对：16 个 arXiv 编号均真实存在，表中的主要数值已对照摘要或全文确认（Willow、Helios、Kunlun、Gross 码、OTOC、祖冲之 3.0、Pinnacle 等）。标记：\textbf{[P]} 一手来源（论文/厂商技术文档）；\textbf{[S]} 二手转述。区分三类陈述：\textbf{实验测量}、\textbf{厂商外推}（如“经典需要 $10^{25}$ 年”）、\textbf{路线图/估算}（非实验）。
+
+\subsection{量子纠错实验（硬件）}
+\begin{center}\scriptsize
+\begin{tabularx}{\textwidth}{@{}p{2.2cm}p{2.7cm}Xp{2.6cm}@{}}
+\toprule
+平台 & 码/规模 & 关键数值 & 来源\\
+\midrule
+Google Willow & 表面码 $d{=}3,5,7$；$d{=}7$ 用 101 个比特；周期 $1.1\,\mu$s &
+$\Lambda=2.14\pm0.02$；$d{=}7$ 每轮逻辑错误 $\varepsilon_7=0.143\%\pm0.003\%$；比最好的物理比特长寿 $2.4\pm0.3\times$。NN 译码器：$\varepsilon_{3,5,7}=6.50,\,3.03,\,1.43\times10^{-3}$；匹配译码器 $7.12,\,3.49,\,1.71\times10^{-3}$，$\Lambda=2.04\pm0.02$；实时 $d{=}5$：$\varepsilon_5=0.35\%$，译码延迟 $63\,\mu$s &
+arXiv:2408.13687，\emph{Nature} 2025 [P]\\
+Google（同平台） & 色码；动态表面码 & 色码 $\Lambda_{3/5}=1.56(4)$；动态表面码 $\Lambda_{3/5}=2.15(2)$ & Google 技术论文 [P]\\
+USTC 祖冲之 3.2 & 表面码 $d{=}7$ & $\Lambda=1.40(6)$；泄漏被抑制 $72\times$（$d{=}7$ 每轮误差未获得） & PRL 135, 260601 [P]\\
+Harvard/QuEra & 中性原子，至 448 原子 & 低于阈值 $2.14(13)\times$ & \emph{Nature} 649；arXiv:2506.20661 [P]\\
+Quantinuum Helios & 98 离子；1Q 不保真度 $2.5\times10^{-5}$，2Q $7.9\times10^{-4}$ & 机器论文 arXiv:2511.05465 [P]。$[[20,2,6]]$ Helix：每逻辑比特每轮 $4.6\times10^{-5}$，逻辑 Clifford $2.8\times10^{-4}$，3 逻辑比特 GHZ $\ge99.925\%$（arXiv:2609.03194）；色码每轮 $5.5\times10^{-4}\,(d{=}3)$、$3.8\times10^{-5}\,(d{=}5)$、$5\times10^{-6}\,(d{=}7)$，$\Lambda=12^{+3}_{-2}$（arXiv:2610.24077） & [P]\\
+Atom Computing/Microsoft & 48 原子 24 逻辑比特 & Bernstein--Vazirani 运行于 28 逻辑比特 & arXiv:2411.11822 [P]\\
+“昆仑”超导处理器（32 比特） & $[[18,4,4]]$ 双变量自行车码；$d{=}3$ qLDPC 码 & 每逻辑比特每周期：BB 码 $8.91(17)\%$、$d{=}3$ qLDPC $7.77(12)\%$（摘要数值）；BB 码 Z/X 基分别 $5.82(4)\%/6.45(6)\%$（正文）；论文自述\textbf{尚未}达到盈亏平衡 & arXiv:2505.09684 [P]\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{IBM：最新状态与边界}
+\begin{center}\scriptsize
+\begin{tabularx}{\textwidth}{@{}p{3.4cm}Xp{2.6cm}@{}}
+\toprule
+项 & 数值 & 性质\\
+\midrule
+Gross 码 $[[144,12,12]]$（288 比特） & \textbf{电路噪声模拟}：伪阈值 0.0065；$p{=}10^{-3}$ 时每周期 $p_L\approx2\times10^{-7}$，$p{=}10^{-4}$ 时 $8\times10^{-13}$（arXiv:2308.07915） & 仿真，\textbf{非硬件}\\
+Starling（2029 路线图） & 200 逻辑比特、$10^{8}$ 次逻辑操作 & 路线图\\
+Loon / Nighthawk r2（2026-08） & Loon：$T_1\approx200\,\mu$s、门误差约 0.3\%；Nighthawk r2：120 比特、218 耦合器、$>7500$ 门、10 万电路/秒；l-耦合器：态转移 99.00\%、远距 CZ 94.75\% & 厂商公布\\
+“优势候选”（arXiv:2607.24937、2607.25941、2607.25998） & 74 比特磁化；64 比特深度 73（314 个 T 门，保真度下界 0.349）；56 比特算符 Loschmidt 回声 & 待经典方法挑战\\
+IBM 硬件 qLDPC 逻辑比特演示 & \textbf{未检索到} & —\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{量子优势类实验与资源估算}
+\begin{center}\scriptsize
+\begin{tabularx}{\textwidth}{@{}p{3.0cm}Xp{2.8cm}@{}}
+\toprule
+对象 & 数值 & 性质\\
+\midrule
+Google Quantum Echoes（OTOC） & 103 比特处理器；经典困难区为 65 比特电路，每个电路采集约 2.1 小时，相对 Frontier 外推 $\sim13{,}000\times$（arXiv:2506.10191，\emph{Nature} 2025-10） & 实验 + 经典成本外推 [P]\\
+Google Willow 随机电路采样 & 声称 $<5$ 分钟 vs. $10^{25}$ 年（Frontier） & 厂商外推；XEB 与周期数未能核实\\
+祖冲之 3.0 随机电路 & 83 比特 $\times$ 32 周期，XEB $\approx0.025\%$（arXiv:2412.11924） & 实验 [S]\\
+Gidney RSA-2048 & $<10^{6}$ 带噪比特，4.96 天（arXiv:2505.15917） & 资源估算\\
+ECC-256 & $\le1200$ 逻辑比特（arXiv:2603.28846） & 资源估算\\
+Pinnacle（qLDPC） & 约 $10^5$ 物理比特（arXiv:2602.11457） & 资源估算\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\begin{warnbox}[title={数据缺口（诚实披露）}]
+Willow 的单/双比特门及测量误差来自规格表摘要；Willow RCS 的 XEB 与周期数未能确认；祖冲之 3.2 在 $d{=}7$ 的每轮逻辑错误未获得；部分 \emph{Nature} 页面无法访问，故引用 arXiv 版本。“经典需要 $10^{25}$ 年”类陈述是厂商的\textbf{外推}而非测量。
+\end{warnbox}
+
+\subsection{本报告用到的“可对照量”}
+\begin{itemize}
+\item \textbf{误差抑制因子} $\Lambda_{d\to d+2}=\varepsilon_d/\varepsilon_{d+2}$：Willow 2.14、Zuchongzhi 3.2 1.40、Helios 色码 12。
+\item \textbf{每轮逻辑错误} $\varepsilon$（Willow $d{=}7$：$1.43\times10^{-3}$；Helios 色码 $d{=}7$：$5\times10^{-6}$）。
+\item \textbf{算法层面}：Grover/Shor/BV、随机电路采样 XEB、OTOC 回声。
+\end{itemize}
+这些量在无噪声仿真中的\textbf{可比性}差异很大，见第 8 节的分级对照表。

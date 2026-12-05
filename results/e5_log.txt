@@ -1,0 +1,24 @@
+static L=4: exact sv=[0.99999857 0.99999596 0.99999453], rotation 2.8291e-05 rad/cycle
+  [static_L4] quat_iso: train MSE 1.303e-09 (best of 1 starts, 13s)
+  [static_L4] quat_polar: train MSE 2.218e-30 (best of 4 starts, 30s)
+  [static_L4] gru: train MSE 8.428e-09 (44s)
+static L=8: exact sv=[0.99997715 0.99993566 0.99991294], rotation 2.2479e-04 rad/cycle
+  [static_L8] quat_iso: train MSE 3.275e-07 (best of 1 starts, 10s)
+  [static_L8] quat_polar: train MSE 1.221e-21 (best of 4 starts, 27s)
+  [static_L8] gru: train MSE 9.378e-09 (39s)
+static L=16: exact sv=[0.99963624 0.99898949 0.99863452], rotation 1.7437e-03 rad/cycle
+  [static_L16] quat_iso: train MSE 7.397e-05 (best of 1 starts, 9s)
+  [static_L16] quat_polar: train MSE 3.546e-20 (best of 4 starts, 31s)
+  [static_L16] gru: train MSE 7.046e-08 (36s)
+static L=32: exact sv=[0.99439572 0.9849442  0.97987148], rotation 1.2357e-02 rad/cycle
+  [static_L32] quat_iso: train MSE 5.593e-03 (best of 1 starts, 11s)
+  [static_L32] quat_polar: train MSE 5.064e-19 (best of 4 starts, 37s)
+  [static_L32] gru: train MSE 5.989e-06 (41s)
+varying L=16: exact composition to T=20000 in 39s (p_phys=4.281e-03)
+  [varying_L16_train64] quat_iso: train MSE 1.081e-05 (best of 1 starts, 11s)
+  [varying_L16_train64] quat_polar: train MSE 1.663e-06 (best of 4 starts, 30s)
+  [varying_L16_train64] gru: train MSE 1.537e-06 (39s)
+  [varying_L16_train1024] quat_iso: train MSE 1.102e-03 (best of 1 starts, 19s)
+  [varying_L16_train1024] quat_polar: train MSE 3.130e-05 (best of 4 starts, 50s)
+  [varying_L16_train1024] gru: train MSE 2.673e-05 (626s)
+done

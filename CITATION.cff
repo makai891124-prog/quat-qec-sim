@@ -1,0 +1,14 @@
+cff-version: 1.2.0
+message: "If you use this software or report, please cite it as below."
+title: "quat-qec-sim: quaternion-float multi-qubit simulation and QEC consistency study (no external noise)"
+type: software
+authors:
+  - name: "makai891124-prog"
+repository-code: "https://github.com/makai891124-prog/quat-qec-sim"
+license: MIT
+date-released: "2026-12-06"
+keywords:
+  - quantum error correction
+  - quaternion
+  - state-vector simulation
+  - reproducibility

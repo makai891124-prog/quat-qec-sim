@@ -1,0 +1,198 @@
+\section{量子纠错：四元数浮点编码下的确定性仿真}
+
+\subsection{误差模型：只有浮点重构误差}
+\label{sec:errmodel}
+这是本任务的核心约束，也是和硬件实验最根本的差异，需要严格交代。
+\begin{enumerate}[leftmargin=*]
+\item 第 $k$ 个单比特门有一个\textbf{理想}单位四元数 $Q_k$（取自 $\mathbb R^3$ Weyl/黄金比例序列，以避免周期性），机器实际执行的是
+$G_k=\mathrm{renorm}\big(\mathrm{round}_m(Q_k)\big)$——把四元数分量舍入到 $m$ 位尾数并重新归一化（$m{=}5$，\code{offset}$=1$ 避开 $x$ 分量精确为零的退化点）。
+\item 残余的\textbf{相干}误差为 $E_k=G_kQ_k^{-1}$，是 SU(2) 中的一个小旋转；单比特等效物理错误率 $p_{\rm phys}=|\vec e|^2=(3-\mathrm{Tr}\,M)/4$。
+\item 每个 QEC 周期内同一台机器重复执行 $L$ 次相同的门，误差累积为 $E^L$（四元数幂），故 $p_{\rm phys}\propto L^2$。$L$ 就是扫描“物理错误强度”的唯一旋钮。
+\item 综合征提取后使用查表译码器。逻辑通道（每轮的 $4\times4$ Pauli 传递矩阵 PTM）由“综合征树 + 译码”\textbf{精确求和}得到，没有抽样。
+\end{enumerate}
+\begin{warnbox}
+这不是随机噪声：误差序列是确定性的，误差在不同周期之间可以\textbf{相干叠加}。静态相同的每轮错误使逻辑旋转角 $\propto T$（但 E4b 显示逻辑保真度损失主要来自奇异值衰减，$L{=}16$ 时 $1-F$ 在 $T{=}1,10,100$ 约 $\propto T$）；周期间变化（拟随机）的错误使 $p_L$ 近似 $\propto T$（E4d 拟合指数 $1.00$--$1.05$）。随机噪声硬件上则是概率 $\propto T$ 的指数衰减。因此“每轮逻辑错误”的数值在两类系统之间并不可直接比较，只能比较\textbf{标度结构}（Λ、$p_L\propto p^{(d+1)/2}$ 等）。
+\end{warnbox}
+
+\subsection{E3：Code-capacity，完整 SU(2) 相干错误}
+四个 $d{=}3$ 的 $[[n,1,3]]$ 码：Steane ($n{=}7$)、五比特码、Shor-9、旋转表面码 surface-17 的数据层 (surface3)。验证：稳定子全部互易，暴力搜索的距离均为 3；重复码 rep3 距离为 1（只保护 $X$ 型错误）。每个数据比特独立承受不同的 $E_k$，错误取完整 SU(2)（不只是 $X$ 型）。
+\begin{table}[!htbp]
+\centering\small
+\caption{完整 SU(2) 相干错误下的逻辑错误率（Code-capacity，$m{=}5$）。$p_{\rm phys}$ 为数据比特平均}
+\begin{tabular}{@{}r*{4}{rr}@{}}
+\toprule
+ & \multicolumn{2}{c}{Steane} & \multicolumn{2}{c}{五比特码} & \multicolumn{2}{c}{Shor-9} & \multicolumn{2}{c}{surface3}\\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}\cmidrule(lr){8-9}
+$L$ & $p_{\rm phys}$ & $p_L$ & $p_{\rm phys}$ & $p_L$ & $p_{\rm phys}$ & $p_L$ & $p_{\rm phys}$ & $p_L$\\
+\midrule
+1  & $3.0{\times}10^{-5}$ & $1.3{\times}10^{-8}$ & $3.1{\times}10^{-5}$ & $6.2{\times}10^{-9}$ & $2.5{\times}10^{-5}$ & $7.1{\times}10^{-9}$ & $2.5{\times}10^{-5}$ & $1.1{\times}10^{-8}$\\
+4  & $4.8{\times}10^{-4}$ & $3.4{\times}10^{-6}$ & $5.0{\times}10^{-4}$ & $1.6{\times}10^{-6}$ & $4.0{\times}10^{-4}$ & $1.8{\times}10^{-6}$ & $4.0{\times}10^{-4}$ & $2.7{\times}10^{-6}$\\
+16 & $7.6{\times}10^{-3}$ & $8.5{\times}10^{-4}$ & $7.9{\times}10^{-3}$ & $4.0{\times}10^{-4}$ & $6.3{\times}10^{-3}$ & $4.6{\times}10^{-4}$ & $6.3{\times}10^{-3}$ & $6.9{\times}10^{-4}$\\
+32 & $3.0{\times}10^{-2}$ & $1.3{\times}10^{-2}$ & $3.1{\times}10^{-2}$ & $6.1{\times}10^{-3}$ & $2.5{\times}10^{-2}$ & $7.1{\times}10^{-3}$ & $2.5{\times}10^{-2}$ & $1.0{\times}10^{-2}$\\
+64 & $0.112$ & $0.144$ & $0.115$ & $0.080$ & $0.094$ & $0.092$ & $0.094$ & $0.124$\\
+\midrule
+\multicolumn{9}{@{}l}{对数-对数斜率 $d\ln p_L/d\ln p_{\rm phys}$：Steane 1.997\quad 五比特 1.999\quad Shor-9 2.000\quad surface3 1.998}\\
+\bottomrule
+\end{tabular}
+\end{table}
+\begin{itemize}
+\item 四个距离-3 码的斜率都是 $2.000\pm0.003$，即 $p_L\propto p_{\rm phys}^{(d+1)/2}=p_{\rm phys}^2$，\textbf{与纠错理论一致}，且这是由确定性的相干 SU(2) 误差得出的，没有抽样噪声。
+\item 逻辑通道迹为 1（12 位有效数字）。
+\item 盈亏平衡点（$p_L=p_{\rm phys}$）位于 $L{=}32$ 与 $L{=}64$ 之间，即伪阈值约 $5\%$ 量级（相干错误下的数值，不是随机阈值）。基线用数据比特平均 $p_{\rm phys}$：0 号比特异常好（$3.9\times10^{-6}$），若以它为基线会高估增益。
+\item 引擎抽查：把同一误差序列喂给四元数态矢引擎、对全部综合征分支求和，与解析枚举的最大偏差为 $4.4\times10^{-16}$（rep5）、$1.1\times10^{-16}$（surface3）。
+\end{itemize}
+
+\subsection{X 型误差浮点模型：码距与 Λ}
+仅保留 $X$ 型相干错误（硬件实验的基准通常是 bit-flip 或 phase-flip 之一），比较重复码 ($d{=}3..21$) 与表面码 ($d{=}3,5$)。
+\begin{itemize}
+\item \textbf{均匀相干扫描：}$p_L\propto p^{(d+1)/2}$ 的指数规律精确成立。在 $p{=}10^{-4}$：重复码 $d{=}3$ 为 $3.0\times10^{-8}$，$d{=}5$ 为 $1.0\times10^{-11}$，$d{=}21$ 为 $3.5\times10^{-39}$；表面码 $d{=}3$ 为 $5.0\times10^{-7}$，$d{=}5$ 为 $1.2\times10^{-9}$。重复码的阈值为 $p{=}0.5$（对应旋转 $\pi/2$）。
+\item \textbf{相干 vs. 随机：}重复码的相干与非相干（随机翻转）$p_L$ 逐点数值一致（差异在机器精度内）；表面码 $d{=}3$ 相干略高，$d{=}5$ 相干 $p_L$ 比非相干低约 $4$--$7\times$。
+\item \textbf{Λ 的匹配（并非预测）：}把单个均匀 $p$ 调到使 $\Lambda(3{\to}5)=p_{L3}/p_{L5}$ 恰为实验给出的数值，然后观察所对应的物理错误强度。这只是证明\textbf{浮点相干模型能在实验报告的 Λ 范围内工作}，而不是对 Λ 的复现。
+\end{itemize}
+\begin{table}[!htbp]
+\centering\small
+\caption{匹配 $\Lambda(3{\to}5)$：表面码 $X$ 型相干错误}
+\label{tab:lambda}
+\begin{tabular}{@{}lcccl@{}}
+\toprule
+目标 $\Lambda$ & $p$ & $p_{L,3}$ & $p_{L,5}$ & 对应的实验\\
+\midrule
+1.40 & 0.0350 & 0.0504 & 0.0360 & 祖冲之 3.2（$\Lambda{=}1.40$）\\
+2.14 & 0.0208 & 0.0193 & 0.00902 & Willow（$\Lambda{=}2.14$）\\
+4.0  & 0.0105 & $5.2\times10^{-3}$ & $1.3\times10^{-3}$ & 目标设定\\
+12.0 & $3.4\times10^{-3}$ & $5.7\times10^{-4}$ & $4.7\times10^{-5}$ & Helios 色码（$\Lambda{=}12$）\\
+\bottomrule
+\end{tabular}
+\end{table}
+注意：$\Lambda{=}1.40$ 的点已经接近伪阈值（$p_{L,3}\!>\!p$）；此处不应该和 3.2 的真实物理错误水平对应，二者的错误模型、轮数定义（本表为单轮 code-capacity）都不同。
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\linewidth]{fig_e3.png}
+\caption{Code-capacity 结果。(a) 四个 $d{=}3$ 码在完整 SU(2) 相干错误下的 $p_L$ vs. $p_{\rm phys}$（斜率 2）；(b) 相干 $X$ 错误下 $p_L\propto p^{(d+1)/2}$；(c) 匹配 $\Lambda(3{\to}5)$ 时的每轮逻辑错误。}
+\label{fig:e3}
+\end{figure}
+
+\subsection{E4a：17 比特电路级校验（理想综合征提取电路）}
+把 surface3 的 9 个数据比特 + 8 个辅助比特共 17 个比特放进四元数态矢引擎：数据层施加相干错误 $E_k^L$，然后执行真实的综合征提取电路（Z 型：数据$\to$辅助 CNOT；X 型：H、辅助$\to$数据 CNOT、H），测量并重置辅助比特，按 256 个辅助结果查表译码。\textbf{辅助比特、CNOT 与测量本身是理想的}（错误只注入数据层）。因此本检查只检验“电路级综合征提取 = code-capacity 逻辑通道”这一等价性，\textbf{不}包含硬件实验里占主导的电路故障路径。
+\begin{table}[!htbp]
+\centering\small
+\caption{一轮电路级 PTM（17 比特，对 256 种辅助结果求和）vs. 稠密 code-capacity PTM}
+\begin{tabular}{@{}rcccc@{}}
+\toprule
+$L$ & $p_{\rm phys}$ & $p_L$ & $\max|\Delta M|$ & $\max|\Delta t|$\\
+\midrule
+4 & $3.98\times10^{-4}$ & $2.73\times10^{-6}$ & $1.7\times10^{-15}$ & $\le2.8\times10^{-16}$\\
+16 & $6.34\times10^{-3}$ & $6.86\times10^{-4}$ & $2.0\times10^{-15}$ & $\le2.8\times10^{-16}$\\
+32 & $2.50\times10^{-2}$ & $1.02\times10^{-2}$ & $2.1\times10^{-15}$ & $\le2.8\times10^{-16}$\\
+\bottomrule
+\end{tabular}
+\end{table}
+多周期轨迹（$L{=}8$，100 个周期，每周期 8 次辅助测量 + 重置 + 译码）：17 比特与 9 比特（直接投影稳定子）的 Bloch 向量最大差 $1.6\times10^{-14}$（图~\ref{fig:e4}f）。
+
+\subsection{E4b：静态错误层，$P^T$ 精确复合至 $10^9$ 周期}
+若每周期的误差层相同，逻辑通道是常数 $P\in\mathbb R^{4\times4}$，经过 $T$ 周期就是 $P^T$。用重复平方得到 $P^T$ 对 $T=1..10^9$ 精确求值；与逐周期迭代乘积相比，最大差 $\le8\times10^{-13}$（至 $T{=}10^5$）。
+\begin{table}[!htbp]
+\centering\small
+\caption{静态误差层的逻辑通道（surface3，$m{=}5$）。逻辑旋转角取 $M$ 极分解的旋转部分}
+\begin{tabular}{@{}rccccc@{}}
+\toprule
+$L$ & $p_{\rm phys}$ & $p_L$ & 逻辑旋转 $\phi_L$（rad/周期） & 裸比特平均旋转角 & 比值\\
+\midrule
+4 & $3.98\times10^{-4}$ & $2.73\times10^{-6}$ & $2.83\times10^{-5}$ & $3.38\times10^{-2}$ & $1/1193$\\
+8 & $1.59\times10^{-3}$ & $4.36\times10^{-5}$ & $2.25\times10^{-4}$ & $6.75\times10^{-2}$ & $1/300$\\
+16 & $6.34\times10^{-3}$ & $6.86\times10^{-4}$ & $1.74\times10^{-3}$ & $0.135$ & $1/77$\\
+32 & $2.50\times10^{-2}$ & $1.02\times10^{-2}$ & $1.24\times10^{-2}$ & $0.270$ & $1/22$\\
+\bottomrule
+\end{tabular}
+\end{table}
+\begin{itemize}
+\item \textbf{旋转角的标度：}$\phi_L\propto L^3$（$L{:}4{\to}8$ 时 $7.95\times$，$8{\to}16$ 时 $7.8\times$），即与物理旋转角的\textbf{三次方}（$=d$ 次方）成正比——这是相干错误通过距离 3 码后的“幅度级”抑制；而 $p_L\propto L^4$（概率级，$\propto p_{\rm phys}^2$）。二者区别在于：本表 $p_L=(3-\mathrm{Tr}M)/4$ 的主要贡献不是旋转，而是 $M$ 的奇异值偏离 1（如 $L{=}16$：$0.99964,\,0.99899,\,0.99863$）。
+\item \textbf{长时行为：}$L{=}16$ 时初态 $(1,1,1)/\sqrt3$ 的逻辑保真度在 $T=1$、$10$、$10^2$、$10^3$、$10^4$ 分别为 $0.99955$、$0.99547$、$0.95285$、$0.6032$、$0.5045$，之后趋于 $0.5$（完全混合）。即静态相干错误层经过 QEC 后，在 $T\sim10^3$ 周期量级耗尽逻辑信息，主因是奇异值衰减而非幺正旋转。
+\end{itemize}
+
+\subsection{E4c：四元数浮点引擎的长时运行（与精确 Kraus 递推对照）}
+对静态错误层，精确参照是“综合征 0”的 Kraus 算子 $K_0$ 的复 $2\times2$ 递推（$v\leftarrow K_0v/\|K_0v\|$）。引擎端在 9 比特态矢上\textbf{逐周期}执行：9 个数据门、8 次稳定子的顺序投影测量（取概率较大的分支 argmax）、必要时译码修正。所有周期的稳定子结果均为“无事件”（\code{nontrivial}$=0$），即该轨迹\textbf{以无检测事件为条件}，对应概率 $\prod_t p_t$ 一并与精确值对照（$\Delta\log p$）。
+\begin{table}[!htbp]
+\centering\small
+\caption{引擎长时运行 vs 精确 Kraus 递推（终点）}
+\begin{tabular}{@{}llrcccr@{}}
+\toprule
+$L$ & 精度 & $T$ & $\max|\Delta{\rm Bloch}|$ & $|\Delta\log p|$ & $|\|\psi\|^2-1|$ & 耗时\\
+\midrule
+8 & fp64 & 20000 & $9.4\times10^{-12}$ & $3.1\times10^{-12}$ & $1.1\times10^{-16}$ & 214 s\\
+8 & fp32 & 20000 & $9.1\times10^{-6}$ & $5.5\times10^{-8}$ & $4.9\times10^{-8}$ & 218 s\\
+8 & fp16 & 1000 & $7.3\times10^{-2}$ & $0.384$ & $2.7\times10^{-4}$ & 22 s\\
+8 & bf16 & 1000 & $0.108$ & $15.8$ & $2.3\times10^{-3}$ & 20 s\\
+16 & fp64 & 20000 & $5.3\times10^{-12}$ & $4.6\times10^{-13}$ & $1.1\times10^{-16}$ & 200 s\\
+16 & fp32 & 20000 & $7.6\times10^{-6}$ & $5.7\times10^{-6}$ & $2.8\times10^{-8}$ & 224 s\\
+16 & fp16 & 1000 & $0.441$ & $0.648$ & $4.2\times10^{-4}$ & 22 s\\
+16 & bf16 & 1000 & $0.689$ & $3.53$ & $4.1\times10^{-3}$ & 20 s\\
+\bottomrule
+\end{tabular}
+\end{table}
+\begin{itemize}
+\item fp64 在 $2\times10^4$ 个周期（约 $3.4\times10^5$ 次投影测量与门）内最大偏差仅 $\sim10^{-11}$，且随 $T$ \textbf{线性}增长（$\approx4.7\times10^{-16}$/周期，即每周期约一个机器 ulp），没有指数放大。四元数编码的幺正性保持得很好：范数偏差停留在 $10^{-16}$。
+\item fp32 可保持 $10^{-5}$ 量级；fp16/bf16 在 1000 周期内就产生 $O(0.1\text{--}1)$ 的 Bloch 偏差。对 $L{=}8$ 来说，真实逻辑旋转 $\phi_L\approx2.25\times10^{-4}$ rad/周期、1000 周期累积约 $0.22$ rad，而 fp16 的算术漂移 $7.3\times10^{-2}$ 已达其三分之一：\textbf{半精度算术噪声的量级可与被模拟的逻辑信号相当}，不能用于这类长时逻辑动力学。
+\end{itemize}
+
+\subsection{E4d：逐周期变化的误差序列，$10^5$ 周期}
+静态误差层让通道成为常数，相当于最简单的情形。为接近“真实运行中每个周期误差不同”的情形，第 $t$ 周期、第 $j$ 个比特的误差取 $R_3$ 序列（黄金比例型低差异序列，\textbf{非随机数}）的第 $t\!\cdot\!N_Q+j$ 项；每周期的逻辑通道 $P_t$ 由精确的综合征树 + 查表译码求出，再用 \code{long\_compose} 乘成 $\prod_tP_t$（$T$ 至 $10^5$，即 $10^5$ 个 $4\times4$ 矩阵乘，外加每周期对 9 个裸比特的 $3\times3$ 乘）。同样的序列也施加到 9 个未编码比特上作为对照。
+
+\paragraph{surface3。}表~\ref{tab:vary_s3} 为结果。每周期等效 $Z$ 错误 $\varepsilon_Z=\tfrac12\bigl(1-M_{zz}^{1/T}\bigr)$ 在 $T=10^2\ldots10^5$ 近似为常数（$L{=}8$：$8.0\!\times\!10^{-6}$ 至 $8.8\!\times\!10^{-6}$），表明逻辑信息以近似固定的速率指数衰减；对 $10\le T\le10^4$ 且 $p_L<0.05$ 的点拟合，$p_L\propto T^{\alpha}$ 的指数 $\alpha=1.003$（$L{=}8$）、$1.046$（$L{=}16$），即误差随周期\textbf{线性}累积。$L{=}32$ 的 $p_L$ 太快饱和，满足拟合条件的点不足，未给出指数。逻辑 $\varepsilon_Z$ 随 $p_{\rm phys}$ 的变化：$L{:}8{\to}16{\to}32$ 时 $p_{\rm phys}$ 为 $\times3.99,\ \times3.96$，逻辑 $\varepsilon_Z$（$T{=}10^3$）为 $\times15.8,\ \times15.3$，即 $\varepsilon_Z\propto p_{\rm phys}^{2.0}$，与距离 3 码的 $t{=}1$ 纠错阶数一致；而未编码比特的 $\varepsilon_Z\propto p_{\rm phys}$，故编码收益随 $p_{\rm phys}$ 增大而下降（表~\ref{tab:vary_s3} 末列）。
+\begin{table}[!htbp]
+\centering\small
+\caption{surface3，逐周期变化误差。裸比特 $\varepsilon_Z$ 只在 $M_{zz}>0.4$ 的区间有定义（更长时间 $M_{zz}$ 出现负值，已不是指数衰减），故对比取 $T{=}10$}
+\begin{tabular}{@{}rcccccc@{}}
+\toprule
+$L$ & $p_{\rm phys}$ & 逻辑 $\varepsilon_Z$ ($T{=}10$) & 逻辑 $\varepsilon_Z$ ($T{=}10^3$) & 裸比特 $\varepsilon_Z$ ($T{=}10$) & 压低倍数 ($T{=}10$) & $\alpha$\\
+\midrule
+8 & $1.07\times10^{-3}$ & $9.0\times10^{-6}$ & $8.0\times10^{-6}$ & $5.6\times10^{-4}$ & $62\times$ & $1.003$\\
+16 & $4.28\times10^{-3}$ & $1.42\times10^{-4}$ & $1.26\times10^{-4}$ & $2.3\times10^{-3}$ & $16\times$ & $1.046$\\
+32 & $1.69\times10^{-2}$ & $2.14\times10^{-3}$ & $1.93\times10^{-3}$ & $9.5\times10^{-3}$ & $4.4\times$ & ---\\
+\bottomrule
+\end{tabular}
+\label{tab:vary_s3}
+\end{table}
+
+\paragraph{重复码的距离标度（$\Lambda$）。}对 $X$-only 的重复码（$d=3,5,7,9$）做同样的 $T=2\times10^4$ 周期复合（表~\ref{tab:vary_rep}，图~\ref{fig:e4}c）。$d{=}3$ 时模拟的 $\varepsilon_Z$ 与不相干多数表决公式 $\sum_{k\ge(d+1)/2}\binom dk p^k(1-p)^{d-k}$（$p=p_{\rm phys}$）相差 1\%--6\%（$d{=}3$：$T{=}10^4$ 时比值 $0.990$--$0.995$，$T{=}10^3$ 时 $0.94$--$0.95$）。$d\ge5$ 时模拟值低于该公式：$d{=}5$ 为 $0.82$--$0.85$，$d{=}7$ 为 $0.59$--$0.72$，$d{=}9$ 为 $0.38$--$0.92$（随 $L$、$T$ 变化）。我没有诊断这一偏差的来源；一个\textbf{未经验证的猜测}是：确定性低差异序列并非独立同分布，多比特同时出错的“尾部事件”采样不足。因此表中 $\Lambda$ 应只当作数量级，同一 $(L,d)$ 在 $T{=}10^3$ 与 $10^4$ 之间的差异就可达 $20\%$--$45\%$（如 $L{=}8$, $d{=}5{\to}7$：$913$ 对 $1149$）。
+\begin{table}[!htbp]
+\centering\small
+\caption{重复码，逐周期变化误差：每周期逻辑 $\varepsilon_Z$（$T{=}10^4$）与 $\Lambda(d{\to}d{+}2)=\varepsilon_Z(d)/\varepsilon_Z(d{+}2)$}
+\begin{tabular}{@{}rccccccc@{}}
+\toprule
+$L$ & $p_{\rm phys}$ & $d{=}3$ & $d{=}5$ & $d{=}7$ & $d{=}9$ & $\Lambda_{3\to5},\Lambda_{5\to7},\Lambda_{7\to9}$ & $\Lambda_{3\to5}\,p_{\rm phys}$ ($T{=}10^3$)\\
+\midrule
+8 & $3.55\times10^{-4}$ & $3.8\times10^{-7}$ & $3.9\times10^{-10}$ & $3.4\times10^{-13}$ & $5.0\times10^{-16}$ & $973,\ 1149,\ 674$ & $0.34$\\
+16 & $1.42\times10^{-3}$ & $6.0\times10^{-6}$ & $2.5\times10^{-8}$ & $8.5\times10^{-11}$ & $2.8\times10^{-13}$ & $243,\ 288,\ 306$ & $0.34$\\
+32 & $5.63\times10^{-3}$ & $9.4\times10^{-5}$ & $1.5\times10^{-6}$ & $2.1\times10^{-8}$ & $2.7\times10^{-10}$ & $61,\ 72,\ 77$ & $0.34$\\
+\bottomrule
+\end{tabular}
+\label{tab:vary_rep}
+\end{table}
+$\Lambda\propto 1/p_{\rm phys}$（乘积 $\Lambda_{3\to5}\,p_{\rm phys}=0.34$ 在三个 $L$ 上相同），不相干多数表决的理想值为 $3p^2\!\to\!10p^3$ 即 $0.30/p$。这就是第~\ref{sec:compare} 节要对照的量：在本确定性相干错误模型中，$\Lambda$ 由 $p_{\rm phys}$ 唯一决定，没有任何拟合参数；$p_{\rm phys}\approx5.6\times10^{-3}$ 对应 $\Lambda\approx60$--$77$，而实验的 $\Lambda$ 为 $1.4$--$12$（第~\ref{sec:compare} 节说明为何二者不可直接比较）。
+
+\subsection{E4e：纯算术精度压力测试（不注入任何误差）}
+为区分“引擎自身的舍入”与“被模拟的误差”，本实验\textbf{不注入任何门误差}：每周期每个数据比特做 $R_z(\theta_k)R_z(-\theta_k)$（理想为恒等，$\theta_k=0.3+0.1k$），唯一的不完美来自引擎的存储精度；$T=1500$ 周期，比较 QEC 投影开/关与 1 个未编码比特（均为 \code{fp32/fp16/bf16}）。偏离初态的 Bloch 距离见表~\ref{tab:prec}，图~\ref{fig:e4}e。
+\begin{table}[!htbp]
+\centering\small
+\caption{纯舍入压力测试：$T=1500$ 周期后偏离初始 Bloch 矢量的距离（所有精度下全程无综合征事件）}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+精度 & 9 比特 + QEC 投影 & 9 比特，无 QEC & 1 个未编码比特\\
+\midrule
+fp32 & $7.3\times10^{-8}$ & $4.0\times10^{-8}$ & $7.7\times10^{-9}$\\
+fp16 & $9.5\times10^{-4}$ & $3.4\times10^{-4}$ & $3.7\times10^{-4}$\\
+bf16 & $3.6\times10^{-3}$ & $3.6\times10^{-3}$ & $1.0\times10^{-3}$\\
+\bottomrule
+\end{tabular}
+\label{tab:prec}
+\end{table}
+结果与直觉相反：\textbf{偏差并不随周期累积}——它在前 $1$--$10$ 个周期内就达到固定值并保持到 $T=1500$。一个与数据相符、但我没有逐步验证的解释是：$R_z(\theta)R_z(-\theta)$ 的每次舍入是同一量化网格上的确定性映射，态很快停在该映射的不动点上。该实验因此只能说明：\textbf{无注入误差时，三种精度都不会自发产生逻辑错误事件，且 QEC 投影对此既无帮助也无明显害处}（fp16 下 QEC 的偏离约为无 QEC 的 $2.8\times$，bf16 下两者相同）。它\textbf{不能}推出“半精度足够”：E4c 中带真实旋转角的长时运行里，fp16/bf16 在 1000 周期内即漂移 $0.07$--$0.69$；二者的差别在于本实验的理想作用是恒等映射，而 E4c 含持续的非平凡旋转。
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{fig_e4.png}
+\caption{E4 概览。(a) 静态误差层下逻辑保真度 vs 周期数（$P^T$ 精确复合至 $10^9$）；(b) 逐周期变化误差下每周期 $\varepsilon_Z$：逻辑 vs 裸比特（仅画 $M_{zz}>0.4$ 的区间）；(c) 重复码 $\varepsilon_Z$ 随距离 $d$ 的变化（$T=10^4$）；(d) 引擎 vs 精确 Kraus 递推的 Bloch 偏差（实线 $L{=}16$，虚线 $L{=}8$）；(e) 纯舍入压力测试；(f) 17 比特电路级 vs 9 比特 code-capacity 的 Bloch 偏差。}
+\label{fig:e4}
+\end{figure}

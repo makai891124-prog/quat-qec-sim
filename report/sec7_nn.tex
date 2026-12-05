@@ -1,0 +1,93 @@
+\section{E5：基于四元数的神经替代模型（逻辑比特动力学的“交换/递推”模型）}
+\label{sec:nn}
+任务要求使用“以四元数为基地的神经交换模型”来模拟纠错。本节把它理解为：\textbf{用带四元数代数结构的递推模型，学习 E4 得到的逻辑比特 Bloch 矢量序列，并外推到远超训练窗口的周期数}。目标序列是 surface3 逻辑比特经过 $t$ 个纠错周期后的 Bloch 矢量，全部来自 E4 的精确 float64 计算；\textbf{没有注入任何随机性}（权重初始化用固定种子，训练数据是精确模拟）。
+
+\subsection{模型与训练}
+输入是 6 个初态 $\pm\hat x,\pm\hat y,\pm\hat z$ 在前 $T_{\rm train}$ 个周期的 Bloch 轨迹，损失为轨迹 MSE（fp64；Adam $2500$ 步 + L-BFGS $300$ 次迭代），之后外推到 $T\le10^9$（静态误差层）或 $T\le16384$（逐周期变化误差）并与精确 $P^T$/精确复合相比。表~\ref{tab:nn_models} 列出四个模型；前两个用到 \code{quat\_prims.py} 的原语。
+\begin{table}[!htbp]
+\centering\small
+\caption{E5 的四个模型}
+\begin{tabularx}{\textwidth}{@{}l>{\raggedright\arraybackslash}Xr>{\raggedright\arraybackslash}p{3.0cm}@{}}
+\toprule
+名称 & 结构 & 参数量 & 说明\\
+\midrule
+\code{quat\_iso} & 单个带衰减的四元数 $a=e^{-\gamma}\exp(v)$，$q_t=a^t$（\code{parallel\_quat\_scan}），Bloch$(t)=\mathrm{vec}(q_t\,(0,b_0)\,q_t^*)$ & 4 & 各向同性阻尼\\
+\code{quat\_polar} & $M=R(q_r)\,R(q_f)\,\mathrm{diag}(e^{-\gamma})\,R(q_f)^{\!\top}$ & 9 & 四元数旋转 + 各向异性阻尼；4 个种子取最优\\
+\code{linear\_ls} & 无约束 $3\times3$ 矩阵，最小二乘闭式解 & 9 & 系统辨识基线\\
+\code{gru} & \code{GRUCell}(3, 64) + 线性输出，fp32 & 13\,443 & 无代数结构；只外推到 $T\le4096$\\
+\bottomrule
+\end{tabularx}
+\label{tab:nn_models}
+\end{table}
+\begin{warnbox}
+\textbf{先说清楚这些模型的能力边界。}\code{quat\_polar} 与 \code{linear\_ls} 都是“线性时不变”的 $3\times3$ 模型，参数量相同；\code{quat\_polar} 只是把一个一般的 $3\times3$ 实矩阵写成“旋转 $\times$ 对称正定”的极分解，并用四元数表示旋转。对\textbf{静态误差层}，真值本来就是 $M^T$，模型类包含真值，所以它们能拟合是预期之中，不能当作“神经网络学会了纠错”的证据。
+\end{warnbox}
+
+\subsection{静态误差层：外推到 $10^9$ 周期}
+训练窗口 $T_{\rm train}=64$。表~\ref{tab:nn_static} 为 $\max|\Delta{\rm Bloch}|$（相对精确 $P^T$，6 个初态取最大值）。
+\begin{table}[!htbp]
+\centering\small
+\caption{静态误差层，$T_{\rm train}=64$ 的外推误差 $\max|\Delta{\rm Bloch}|$。“真值”是该 $T$ 处精确 Bloch 矢量的最大分量模长（真值很小时误差当然也小，需对照阅读）}
+\begin{tabular}{@{}rrccccc@{}}
+\toprule
+$L$ & $T$ & 真值 & \code{quat\_polar} & \code{linear\_ls} & \code{quat\_iso} & \code{gru}\\
+\midrule
+4 & 64 & $1.00$ & $7.1\times10^{-15}$ & $2.2\times10^{-14}$ & $1.4\times10^{-4}$ & $1.7\times10^{-4}$\\
+4 & 4096 & $0.994$ & $4.5\times10^{-13}$ & $1.4\times10^{-12}$ & $9.0\times10^{-3}$ & $3.6\times10^{-2}$\\
+8 & 64 & $0.999$ & $1.3\times10^{-10}$ & $6.4\times10^{-14}$ & $2.3\times10^{-3}$ & $1.9\times10^{-4}$\\
+8 & 4096 & $0.910$ & $6.1\times10^{-9}$ & $3.7\times10^{-12}$ & $0.122$ & $4.2\times10^{-2}$\\
+16 & 64 & $0.977$ & $6.7\times10^{-10}$ & $5.3\times10^{-14}$ & $3.4\times10^{-2}$ & $4.5\times10^{-4}$\\
+16 & 4096 & $0.225$ & $1.2\times10^{-9}$ & $6.0\times10^{-14}$ & $0.201$ & $1.9\times10^{-2}$\\
+32 & 64 & $0.698$ & $1.7\times10^{-9}$ & $1.8\times10^{-14}$ & $0.259$ & $2.7\times10^{-3}$\\
+32 & 1024 & $3.2\times10^{-3}$ & $1.6\times10^{-13}$ & $5.0\times10^{-15}$ & $3.2\times10^{-3}$ & $1.9\times10^{-3}$\\
+\bottomrule
+\end{tabular}
+\label{tab:nn_static}
+\end{table}
+\begin{itemize}
+\item \textbf{\code{quat\_polar}：}在 $T\le16384$ 内最大误差 $\le8.1\times10^{-9}$（$L{=}8$），$\le3.4\times10^{-9}$（$L{=}16$），$\le1.7\times10^{-9}$（$L{=}32$）；$L{=}4$ 的误差至 $T{=}4096$ 近似随 $T$ 线性增长：$7\times10^{-15}$（$T{=}64$）、$4.5\times10^{-13}$（$T{=}4096$），到 $T{=}10^6$ 为 $2.7\times10^{-11}$（此处真值 $0.24$）。外推到训练窗口的 $256$ 倍（$T{=}16384$）乃至 $1.6\times10^4$ 倍（$T{=}10^6$）而误差几乎不增，是因为 $M^T$ 本身被精确指数化——前提正是上面的“模型类包含真值”。
+\item \textbf{\code{linear\_ls}：}闭式解，误差 $\le10^{-11}$，在 $L\ge8$ 时比梯度训练的 \code{quat\_polar} 低 $3$--$5$ 个量级。四元数参数化\textbf{没有}带来精度优势；它的价值只是结构约束（旋转 + 各向异性阻尼，保证 $|\sigma|\le1$）与对 \code{quat\_prims.py} 四元数原语的对接。
+\item \textbf{\code{quat\_iso}：}只有一个衰减率，而真实的奇异值是各向异性的（$L{=}16$：$0.99964,\,0.99899,\,0.99863$），误差高达 $0.30$（$L{=}8$，$T{=}16384$）。参数少并不等于“效率高”，这里是模型欠拟合。
+\item \textbf{\code{gru}：}训练 MSE 为 $10^{-9}$--$10^{-6}$，但外推 $T\le4096$ 的误差为 $2\times10^{-3}$--$4\times10^{-2}$，比 \code{quat\_polar} 差 \textbf{约 6--11 个量级}（$T{=}64$ 时 $5.8$--$10.4$，$T{=}4096$ 或 $1024$ 时 $6.8$--$10.9$）。$L{=}32$ 时真值在 $T{=}4096$ 已衰减到 $10^{-10}$，而 GRU 仍输出 $1.9\times10^{-3}$ 的偏差，即\textbf{不会学到“衰减到 0”这一稳定性结构}。
+\end{itemize}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{fig_e5.png}
+\caption{E5：外推误差 vs 预测周期 $T$。上排：静态误差层 $L=8,16,32$（竖线为训练窗口末端 $T=64$，黑色点线为真值 Bloch 幅度；误差曲线与其重合时说明真值已衰减到浮点下限，模型输出 0 即可）。下排：逐周期变化误差（$L=16$）的两种训练窗口。}
+\label{fig:e5}
+\end{figure}
+
+\subsection{逐周期变化误差：所有时不变模型都外推失败}
+当误差序列逐周期变化（E4d，$L=16$），逻辑通道是不同矩阵的有序乘积 $\prod_tM_t$，\textbf{不再是同一矩阵的幂}。表~\ref{tab:nn_vary} 给出两种训练窗口下的结果。
+\begin{table}[!htbp]
+\centering\small
+\caption{逐周期变化误差，$L=16$（surface3）：$\max|\Delta{\rm Bloch}|$。上：$T_{\rm train}=64$；下：$T_{\rm train}=1024$。GRU 只评估到 $T=4096$}
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+$T$ & 64 & 256 & 1024 & 2048 & 4096 & 8192 & 16384\\
+\midrule
+真值 & $0.98$ & $0.94$ & $0.77$ & $0.58$ & $0.34$ & $0.12$ & $0.013$\\
+\midrule
+\multicolumn{8}{@{}l}{$T_{\rm train}=64$}\\
+\code{quat\_polar} & $2.7\!\times\!10^{-3}$ & $1.8\!\times\!10^{-2}$ & $7.2\!\times\!10^{-2}$ & $0.105$ & $9.6\!\times\!10^{-2}$ & $5.3\!\times\!10^{-2}$ & $7.6\!\times\!10^{-3}$\\
+\code{linear\_ls} & $1.0\!\times\!10^{-4}$ & $1.7\!\times\!10^{-2}$ & $8.1\!\times\!10^{-2}$ & $0.106$ & $7.9\!\times\!10^{-2}$ & $3.9\!\times\!10^{-2}$ & $6.2\!\times\!10^{-3}$\\
+\code{quat\_iso} & $1.2\!\times\!10^{-2}$ & $3.8\!\times\!10^{-2}$ & $0.112$ & $0.150$ & $0.159$ & $8.9\!\times\!10^{-2}$ & $1.2\!\times\!10^{-2}$\\
+\code{gru} & $2.5\!\times\!10^{-3}$ & $1.6\!\times\!10^{-2}$ & $6.5\!\times\!10^{-2}$ & $9.8\!\times\!10^{-2}$ & $0.102$ & --- & ---\\
+\midrule
+\multicolumn{8}{@{}l}{$T_{\rm train}=1024$}\\
+\code{quat\_polar} & $6.3\!\times\!10^{-3}$ & $8.8\!\times\!10^{-3}$ & $1.5\!\times\!10^{-2}$ & $2.1\!\times\!10^{-2}$ & $3.6\!\times\!10^{-2}$ & $1.8\!\times\!10^{-2}$ & $1.7\!\times\!10^{-3}$\\
+\code{linear\_ls} & $7.0\!\times\!10^{-3}$ & $8.8\!\times\!10^{-3}$ & $7.2\!\times\!10^{-3}$ & $2.2\!\times\!10^{-2}$ & $4.1\!\times\!10^{-2}$ & $2.0\!\times\!10^{-2}$ & $2.3\!\times\!10^{-3}$\\
+\code{quat\_iso} & $1.4\!\times\!10^{-2}$ & $4.8\!\times\!10^{-2}$ & $0.113$ & $0.151$ & $0.118$ & $6.5\!\times\!10^{-2}$ & $1.1\!\times\!10^{-2}$\\
+\code{gru} & $5.6\!\times\!10^{-3}$ & $9.2\!\times\!10^{-3}$ & $1.4\!\times\!10^{-2}$ & $2.4\!\times\!10^{-2}$ & $4.2\!\times\!10^{-2}$ & --- & ---\\
+\bottomrule
+\end{tabular}
+\label{tab:nn_vary}
+\end{table}
+\begin{itemize}
+\item 所有模型在 $T\sim2000$--$4000$ 处误差达到峰值 $O(0.04$--$0.16)$，相对该处真值（$0.58$--$0.34$）是 $11\%$--$47\%$。\textbf{训练窗口扩大 16 倍（64$\to$1024）只把 \code{quat\_polar} 的最大误差从 $0.105$ 降到 $0.036$（约 $3\times$）}，仍为 $O(0.04)$。
+\item 即使在训练窗口\textbf{内}（$T_{\rm train}=1024$、$T\le1024$），\code{quat\_polar} 的误差也有 $6\times10^{-3}$--$1.5\times10^{-2}$，远高于静态情形的 $10^{-9}$：一个时不变模型无法拟合时变的有序乘积。
+\item 这里\textbf{四元数结构没有优于通用 GRU}：两者在每个 $T$ 的误差处于同一量级（如 $T_{\rm train}=1024$、$T=4096$：$3.6\times10^{-2}$ 对 $4.2\times10^{-2}$）。在静态情形中那 6--11 个量级的差距，来自“模型类恰好包含真值”，而不是四元数神经结构本身；一旦动力学非平稳，这一优势消失。
+\end{itemize}
+因此，\textbf{本节的诚实结论}是：四元数递推模型作为精确模拟的快速替代，只适用于通道时不变（或慢变）的情形；对逐周期变化的误差，需要把时变性建模进去（例如让 $M_t$ 依赖输入的选择性 SSM），本报告没有做这一步，也不声称它能成功。
+\textbf{没有做的事：}没有在这些替代模型之上做任何“纠错”决策（译码仍由精确查表完成）；没有评估替代模型对综合征（测量）统计的预测；GRU 只有一组种子，没有做多种子或超参数搜索，所以“GRU 差 6--11 个量级”只针对这一个固定配置。

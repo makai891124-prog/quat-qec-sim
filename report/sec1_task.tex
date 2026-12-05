@@ -1,0 +1,51 @@
+\section{任务、约束与方法}
+
+\subsection{任务分解}
+用户的任务可拆成五个可检验的问题：
+\begin{enumerate}
+\item 作者名下的开源项目里，哪些部件\textbf{真实可用}、可作为量子仿真的基础（第 2 节）；
+\item IBM 等厂商及可信实验来源的\textbf{最新公开数据}是什么，哪些是实验、哪些只是估算/路线图（第 3 节）；
+\item 能否仅用\textbf{浮点张量}与\textbf{四元数}结构做多比特仿真，并证明其与精确结果一致（第 4 节）；
+\item 量子优势类算法与量子纠错在该引擎上\textbf{是否给出一致结果}，长时间运行是否稳定（第 5、6 节）；
+\item 基于四元数的\textbf{神经交换模型}能否学习并外推逻辑比特动力学（第 7 节），以及与实验的诚实对照（第 8、9 节）。
+\end{enumerate}
+
+\subsection{“无外部噪声”的操作性定义}
+\begin{keybox}[title={本报告中的噪声约束}]
+\begin{itemize}
+\item \textbf{不使用任何随机数发生器}来注入错误或采样；所有“错误”都是确定性序列，由门的四元数在有限位宽下的舍入残差给出。
+\item 单比特门 $Q_k$ 的机器实现为 $G_k=\mathrm{renorm}\big(\mathrm{round}_m(Q_k)\big)$（$m$ 位尾数后重新归一化），残余的\textbf{相干}误差为 $E_k=G_k Q_k^{-1}$；$Q_k$ 取自 $\mathbb{R}^3$ 上的 Weyl（黄金比例类）低差异序列，保证门之间没有人为的对称性。
+\item 引擎本身只有\textbf{精度旋钮}：\code{dtype}$\in\{$fp64, fp32, fp16, bf16$\}$、\code{gate\_bits}、\code{renorm\_gate}。fp64 下算术舍入仅 $\sim10^{-16}$。
+\item 神经网络的随机初始化使用固定种子，训练数据来自精确仿真，属确定性流程。
+\end{itemize}
+\end{keybox}
+
+这意味着：本报告中出现的任何“误差”都能回答“它来自哪一位尾数”。与此对应，它\textbf{不是}对硬件随机噪声（退相干、串扰、漏态、测量误差）的建模，第 9 节会逐条说明由此带来的限制。
+
+\subsection{四元数浮点重构编码}
+单比特门 $U\in SU(2)$ 对应单位四元数 $u=(w,x,y,z)$：
+\begin{equation}
+U(u)=w\,I-i\,(xX+yY+zZ)=\begin{pmatrix}w-iz&-ix-y\\-ix+y&w+iz\end{pmatrix}.
+\end{equation}
+被门混合的一对复振幅 $(a,b)$ 存为一个\textbf{实四元数}
+\begin{equation}
+s=(w_s,x_s,y_s,z_s)=(\mathrm{Re}\,a,\,-\mathrm{Im}\,b,\,\mathrm{Re}\,b,\,-\mathrm{Im}\,a),
+\end{equation}
+于是门的作用是 Hamilton 乘积 $s'=u*s$。全局相位 $e^{i\varphi}$ 作用为右乘 $\cos\varphi-\sin\varphi\,\mathbf{k}$。整个态矢是形状 $(2,)^n\!+\!(2,)$ 的\textbf{实}张量（无复数 dtype），受控门只在控制位为 1 的子空间上做同样的四元数乘法。该对应与 \code{DAS-AGI/hyperworld/qubit.py} 的四元数$\leftrightarrow$SU(2) 字典一致，并通过第 4 节的测试验证到 $10^{-15}$。
+
+\subsection{实验清单与复现}
+\begin{center}
+\small
+\begin{tabularx}{\textwidth}{@{}llX@{}}
+\toprule
+编号 & 脚本 & 内容\\
+\midrule
+E1 & \code{exp\_e1.py} & 引擎认证、精度阶梯、吞吐\\
+E2 & \code{algos.py} & Grover/DJ/BV/QFT/Shor/GHZ/RCS/OTOC\\
+E3 & \code{exp\_qec1.py} & 代码容量级纠错扫描：Steane/五比特/Shor-9/表面码/重复码；匹配 $\Lambda$\\
+E4 & \code{exp\_qec2.py} & 电路级 17 比特表面码、静态/变化误差的长时间逻辑动力学、引擎长跑、仅精度对照\\
+E5 & \code{exp\_nn.py} & 四元数神经交换模型对逻辑动力学的学习与外推\\
+\bottomrule
+\end{tabularx}
+\end{center}
+硬件：RTX 4070 Ti SUPER (16 GB)、i7-14650HX、31.6 GB 内存；Python 3.10.11、numpy 2.2.6、torch 2.5.1+cu121。

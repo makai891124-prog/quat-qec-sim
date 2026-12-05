@@ -1,0 +1,58 @@
+\section{总结与结论}
+
+\subsection{各实验的主要结果}
+\begin{table}[!htbp]
+\centering\small
+\caption{实验一览（全部为本机实测，数据在 \code{quat\_qec\_sim/results/}）}
+\begin{tabularx}{\textwidth}{@{}l>{\raggedright\arraybackslash}p{3.3cm}>{\raggedright\arraybackslash}X@{}}
+\toprule
+编号 & 内容 & 关键数值\\
+\midrule
+E1 & 四元数引擎认证 ($n\le18$) & 与 complex128 参考振幅差 $\le1.3\times10^{-15}$；范数漂移 $\le8\times10^{-15}$\\
+E2 & 算法（Grover/Shor/DJ/BV/QFT/GHZ） & Grover $n{=}22$ 偏差 $1.3\times10^{-11}$；Shor $N\le143$ TV $\le2.5\times10^{-15}$\\
+E3 & Code-capacity QEC & 四个 $d{=}3$ 码斜率 $1.997$--$2.000$；重复码 $p^{(d+1)/2}$ 精确\\
+E4 & 长时间运行 & 静态 $10^{9}$ 周期；变化误差 $10^{5}$ 周期；引擎 $2\times10^{4}$ 周期（fp64 偏差 $9.4\times10^{-12}$）\\
+E5 & 神经代理 & 静态：四元数极分解 $\le8\times10^{-9}$，GRU $2\times10^{-3}$--$4\times10^{-2}$；非平稳：均为 $O(0.04$--$0.1)$\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{可以得出的结论}
+\begin{okbox}[title={可以得出}]
+\begin{enumerate}[leftmargin=*,itemsep=2pt]
+\item \textbf{四元数重构是正确且可用的表示：}单比特门作用于一对振幅等价于一次 Hamilton 乘积 $s'=u*s$，整个态矢是纯实数张量，不需要复数 dtype。fp64 下与独立 complex128 参考的差异 $\sim10^{-15}$，且误差随门数线性而非指数增长。
+\item \textbf{在无噪声极限下，量子优势类算法的输出可在本地复现：}Grover、Shor（至 24 比特）、DJ/BV、QFT、GHZ 与解析理论一致到机器精度。这说明这些算法的\textbf{逻辑输出}不依赖硬件，但\textbf{不}说明任何加速。
+\item \textbf{仅凭浮点重构这一种确定性误差源，纠错的标度结构就能出现：}四个 $d{=}3$ 码斜率 $\approx2$、重复码 $\Lambda$ 随 $d$ 基本不变、表面码逻辑 $\varepsilon_Z$ 对 $p_{\rm phys}$ 呈二阶依赖，并在变化误差下逐周期复合至 $10^{5}$ 周期仍保持 $p_L\propto T^{1.00\text{--}1.05}$。这是\textbf{结构一致}，不是数值一致。
+\item \textbf{本地精度边界清楚：}fp64 对 $2\times10^{4}$ 周期充分；fp32 保持 $10^{-5}$ 级偏差；fp16/bf16 在 1000 周期内达 $0.07$--$0.69$ 的 Bloch 偏差，不适合长时动力学。
+\item \textbf{规模上限是显存：}实测 fp64 最大 $n{=}26$（1 GB 态矢，26.3 门/秒）；$n{=}53$ 需 144 PB，$n{=}65$ 需 590 EB，所以全态矢无法触及 Willow、Zuchongzhi 等硬件的比特规模。
+\end{enumerate}
+\end{okbox}
+
+\subsection{不能得出的结论}
+\begin{warnbox}[title={不能得出}]
+\begin{enumerate}[leftmargin=*,itemsep=2pt]
+\item \textbf{不能说本地仿真“复现”了任何实验的逻辑错误率或 $\Lambda$。}表面码 $\Lambda_{3\to5}=1.40/2.14/4/12$ 是把 $p_{\rm phys}$ 调到对应值的\textbf{拟合}；模型独立的输出是重复码 $\Lambda_{3\to5}\,p_{\rm phys}\approx0.34$，在 $p_{\rm phys}\approx5.6\times10^{-3}$ 时为 $60$--$77$，与实验的 $1.4$--$12$ 不同。
+\item \textbf{不能说“模型比硬件更好”。}模型只有数据层的理想综合征提取，没有门、测量、泄漏故障，也没有随机噪声；二者的错误来源本质不同。
+\item \textbf{不能把长时间轨迹当成无条件结论。}E4c 的 Bloch 轨迹以“无检测事件”为条件；E4d 在 $d\ge5$ 的重复码与二项式公式有 $0.38$--$0.92$ 的偏离，原因\textbf{未查明}（“低差异序列欠采样尾部”只是假设）。
+\item \textbf{不能说四元数神经交换模型优于通用网络。}静态情形下的优势来自“模型类包含真值”（同为 9 参数的闭式最小二乘更好）；在非平稳误差下四元数结构与 GRU 同为 $O(0.04$--$0.1)$，且 GRU 只跑了一个种子。
+\item \textbf{不能据此验证量子优势或 RSA-2048 估算。}这需要真实噪声与远大于 $n{=}26$ 的规模。
+\end{enumerate}
+\end{warnbox}
+
+\subsection{对“是否一致”的直接回答}
+\begin{keybox}
+\begin{itemize}[leftmargin=*]
+\item \textbf{算法层：一致。}本地输出与理论一致到 $10^{-11}$--$10^{-15}$，与硬件实验所用算法的无噪声极限一致。
+\item \textbf{纠错层：结构一致，数值不可比。}标度律（$p^{(d+1)/2}$、$\Lambda$ 与 $d$ 的关系、$p_L$ 随周期近似线性增长）一致；绝对错误率没有任何一项可与实验对照。
+\item \textbf{本地效能：}在 $n\le26$ 内正确、可控、可长时运行；超过该规模必须改用逻辑通道等降维方法。
+\end{itemize}
+\end{keybox}
+
+\subsection{建议的后续工作}
+\begin{enumerate}[leftmargin=*]
+\item 加入\textbf{电路级故障}（门后错误、测量翻转、辅助比特错误）：这是目前与实验差异的最大候选来源，当前模型未做能把它定量拆分的实验。
+\item 用\textbf{时变/选择性状态空间模型}（如 Mamba 类）作代理，并用\textbf{多个随机种子}重复 GRU 基线，检验四元数结构在非平稳误差下是否有真正的优势。
+\item 查明重复码 $d\ge5$ 与二项式公式偏离的原因（可用随机序列替换低差异序列作对照，但这会引入随机性，需另行说明）。
+\item 把本报告第 3 节收集的、标注为 [P] 的外部预印本逐一与原文核对。
+\item 对稳定子/Clifford 部分改用 Pauli-frame 或稀疏方法，才能把码距提高到全态矢之外的规模。
+\end{enumerate}

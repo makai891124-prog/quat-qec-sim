@@ -1,0 +1,110 @@
+% !TEX program = xelatex
+% 编译: tectonic -X compile report.tex
+\documentclass[10.5pt,a4paper]{article}
+
+\usepackage{xeCJK}
+\setCJKmainfont[AutoFakeSlant=0.18]{Microsoft YaHei}
+\setCJKsansfont{Microsoft YaHei}
+\setCJKmonofont{Microsoft YaHei}
+\setmainfont{Segoe UI}
+\setsansfont{Segoe UI}
+\setmonofont[Scale=0.86]{Consolas}
+\xeCJKsetup{CJKecglue={\hskip 0.18em plus 0.08em minus 0.05em}}
+
+\usepackage{geometry}
+\geometry{left=2.0cm,right=2.0cm,top=2.2cm,bottom=2.2cm,headheight=15pt}
+\linespread{1.28}
+\setlength{\parskip}{0.42em}
+\setlength{\parindent}{0pt}
+\raggedbottom
+
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\graphicspath{{fig/}}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{multirow}
+\usepackage{array}
+\usepackage{longtable}
+\usepackage{caption}
+\usepackage{placeins}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{lastpage}
+\usepackage{titlesec}
+\usepackage{tcolorbox}
+\tcbuselibrary{skins,breakable}
+\usepackage[hidelinks,bookmarks=true,bookmarksnumbered=true,colorlinks=true,
+            linkcolor=Navy,citecolor=Teal,urlcolor=Cyan]{hyperref}
+
+\renewcommand{\contentsname}{目录}
+\renewcommand{\figurename}{图}
+\renewcommand{\tablename}{表}
+
+\definecolor{Navy}{HTML}{1B365D}
+\definecolor{Teal}{HTML}{0D7377}
+\definecolor{Cyan}{HTML}{0891B2}
+\definecolor{Crimson}{HTML}{B91C1C}
+\definecolor{Slate}{HTML}{475569}
+\definecolor{Ink}{HTML}{1E293B}
+\definecolor{SoftBlue}{HTML}{EFF6FF}
+\definecolor{SoftAmber}{HTML}{FFFBEB}
+\definecolor{SoftMint}{HTML}{ECFDF5}
+\definecolor{SoftRed}{HTML}{FEF2F2}
+\color{Ink}
+
+\captionsetup{font={small},labelfont={bf,color=Navy},textfont={color=Slate},skip=6pt,justification=centering}
+\setlist[itemize]{leftmargin=1.4em,itemsep=2pt,topsep=3pt,parsep=1pt}
+\setlist[enumerate]{leftmargin=1.6em,itemsep=2pt,topsep=3pt,parsep=1pt}
+\renewcommand{\arraystretch}{1.18}
+
+\titleformat{\section}{\Large\bfseries\color{Navy}}{\thesection}{0.6em}{}
+\titleformat{\subsection}{\large\bfseries\color{Teal}}{\thesubsection}{0.6em}{}
+\titleformat{\subsubsection}{\normalsize\bfseries\color{Slate}}{\thesubsubsection}{0.5em}{}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{Slate} 四元数浮点重构编码仿真与量子纠错一致性验证}
+\fancyhead[R]{\small\color{Slate} 单机仿真 · 无外部噪声}
+\fancyfoot[C]{\small\color{Slate} \thepage\,/\,\pageref{LastPage}}
+\renewcommand{\headrulewidth}{0.3pt}
+
+\newtcolorbox{keybox}[1][]{enhanced,breakable,colback=SoftBlue,colframe=Navy!70,boxrule=0.5pt,arc=2pt,
+  left=6pt,right=6pt,top=4pt,bottom=4pt,fonttitle=\bfseries,#1}
+\newtcolorbox{warnbox}[1][]{enhanced,breakable,colback=SoftAmber,colframe=orange!70!black,boxrule=0.5pt,arc=2pt,
+  left=6pt,right=6pt,top=4pt,bottom=4pt,fonttitle=\bfseries,#1}
+\newtcolorbox{okbox}[1][]{enhanced,breakable,colback=SoftMint,colframe=Teal,boxrule=0.5pt,arc=2pt,
+  left=6pt,right=6pt,top=4pt,bottom=4pt,fonttitle=\bfseries,#1}
+
+\newcommand{\code}[1]{\texttt{\small #1}}
+\newcommand{\Hq}{\mathbb{H}}
+\newcommand{\sci}[2]{#1{\times}10^{#2}}
+
+\title{\textbf{\Huge 四元数浮点重构编码的多量子比特仿真}\\[0.4em]
+\Large 量子纠错的长时间模拟、算法一致性与实验对照\\[0.2em]
+\large 单机仿真 $\cdot$ 全程无外部噪声 $\cdot$ 浮点结构即唯一误差源}
+\author{开源复现仓库 \code{github.com/makai891124-prog/quat-qec-sim} $\cdot$ 作者 \code{makai891124-prog}}
+\date{报告生成：2026-12-06}
+
+\begin{document}
+\maketitle
+\thispagestyle{fancy}
+
+\input{sec0_abstract}
+\tableofcontents
+\clearpage
+\input{sec1_task}
+\input{sec2_projects}
+\input{sec3_external}
+\input{sec4_engine}
+\input{sec5_algos}
+\input{sec6_qec}
+\input{sec7_nn}
+\input{sec8_compare}
+\input{sec9_limits}
+\input{sec10_conclusion}
+\appendix
+\input{sec_app}
+
+\end{document}

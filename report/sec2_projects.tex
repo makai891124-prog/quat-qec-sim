@@ -1,0 +1,42 @@
+\section{相关开源项目盘点与可信度分级}
+
+\subsection{可信度分级（沿用零信任交叉验证）}
+作者此前对自己的若干项目做过“源码逐行核对 + 实机复跑 + 独立探针”的内部审计（审计原文未随本仓库发布）。本次工作\textbf{只采用其分级}，并据此决定哪些部件可以作为量子仿真的基座。下表只列出公开项目与一个概括性的“未公开原型”行：
+
+\begin{center}\small
+\begin{tabularx}{\textwidth}{@{}p{3.6cm}cX p{3.3cm}@{}}
+\toprule
+项目/模块 & 等级 & 审计要点 & 本次使用\\
+\midrule
+\code{DAS-AGI/rust} & A & \code{cargo test} 47/47，\code{hw verify} 30/30，\code{h2q-verify} 10/10；可逆重构 $1.5\times10^{-14}$ & 不直接使用\\
+\code{DAS-AGI/hyperworld}+CUDA & A & 四元数/对偶四元数/八元数并行扫描；131/131 测试通过 & 编码字典参照 \code{qubit.py}\\
+\code{hyperworld\_lean} 核心 & A$-$ & 124/124 \code{\#print axioms} 无 \code{sorryAx}；但 v0.9--v1.1 新增 21 条为重言式 & 不使用\\
+未公开的本地原型（不逐一列出） & B--C & 底层四元数算子精确到 $10^{-15}$ 量级；上层实验有物理/对照缺陷 & \textbf{仅参照}其四元数原语，已在本仓库以 \code{quat\_prims.py} 独立重写\\
+\code{DAS-AGI/hyperworld/qsystem} & C+ & 路由与编码环扎实；CPU 筛标 GPU、遥测硬编码 & 不使用\\
+\code{H2Q-Transformer} & D & 缺 \code{.transpose(1,2)} 致 16-byte 孤岛；满秩 384 而非 Rank-8；非 UTF-8 字节流 & \textbf{不使用}\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\begin{warnbox}[title={对本研究的直接含义}]
+研究目标要求使用“四元数神经交换模型”。作者自审发现 \code{H2Q-Transformer} 所称的“四元数注意力”实为实数点积加标量衰减（D 级），\textbf{不能}作为神经交换模型的基础。因此本报告的神经模型（第 7 节）建立在\textbf{底层四元数算子}之上——\code{quat\_mul}、\code{quat\_exp}、\code{parallel\_quat\_scan}，它们按教科书四元数代数在 \code{quat\_prims.py} 中独立实现（并行扫描与顺序扫描的最大差 $1.4\times10^{-15}$，见测试）——而不是 D 级的注意力实现。
+\end{warnbox}
+
+\subsection{GitHub 账号 \code{makai891124-prog} 名下的公开仓库}
+\begin{center}\small
+\begin{tabularx}{\textwidth}{@{}llX@{}}
+\toprule
+仓库 & 审计方式 & 与量子仿真的关系\\
+\midrule
+\code{H2Q-Transformer} & 代码级 & 即上表 D 级项目\\
+\code{DAS-AGI} & 代码级 & 含 A 级 Rust/hyperworld/Lean 核心及 D 级子模块\\
+\code{H2Q-Evo} & 仅元数据 & 未据此判断其内容\\
+\code{H2Q-MicroStream} & 仅元数据 & 流式模型原型；与量子仿真无直接关系\\
+\code{QRLM-CUDA} & 仅元数据 & 未做代码级审计\\
+\bottomrule
+\end{tabularx}
+\end{center}
+说明：只有 \code{H2Q-Transformer} 与 \code{DAS-AGI} 做过代码级审计；其余仓库只依据 GitHub 元数据，\textbf{未}对其代码质量作出判断。
+
+\subsection{本次新增模块的自我定位}
+本仓库（\code{quat-qec-sim}）采用与审计一致的方法学：每个结论都配一个\textbf{独立参照}（complex128 态矢、FFT、枚举解析解、Poisson 二项尾、稠密 Kraus 通道），并把参照一致性写成测试（\code{tests/test\_qsv.py}：6 项测试，5 项通过，1 项在缺少可选外部参照时跳过）。第 4--6 节的数字均可由 \code{results/*.json} 追溯。

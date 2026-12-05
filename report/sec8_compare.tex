@@ -1,0 +1,79 @@
+\section{与实验和理论的对照：哪些能比，哪些不能比}
+\label{sec:compare}
+本节回答任务的核心问句：本地仿真能否与外部实验/量子优势算法给出“一致性结果”。答案取决于“一致”指什么，所以先把对照量按\textbf{可比性}分为四级，再逐级给出证据。
+
+\begin{itemize}[leftmargin=*]
+\item \textbf{A 级（可严格比较）：}对象是\textbf{解析理论值}或独立参照实现；无噪声仿真应当与它在浮点精度内一致。
+\item \textbf{B 级（标度结构可比）：}比较的是函数关系（$p_L$ 对 $p$ 与 $d$ 的依赖、$\Lambda$ 的存在方式），\textbf{不是}绝对数值。
+\item \textbf{C 级（定性可比）：}同类物理量的定性特征（光锥、Porter--Thomas），量级由规模与噪声决定。
+\item \textbf{D 级（不可比）：}依赖真实噪声、规模或经典成本外推的量；本地仿真\textbf{不能}给出对应结论。
+\end{itemize}
+
+\subsection{分级对照表}
+\begin{center}\scriptsize
+\begin{tabularx}{\textwidth}{@{}p{0.9cm}p{2.6cm}Xp{2.6cm}@{}}
+\toprule
+级别 & 对照量 & 本地结果（第 4--7 节） & 判定\\
+\midrule
+A & 引擎 vs complex128 & 随机电路 $n\le18$：振幅误差 $\le1.3\times10^{-15}$；与可选的未公开精确模拟器（本仓库不含）差 $\le8\times10^{-15}$ & 一致（机器精度）\\
+A & Grover & $n=4..22$，至 1608 次迭代，对 $\sin^2((2k{+}1)\theta)$ 偏差 $\le1.3\times10^{-11}$ & 一致\\
+A & DJ / BV / QFT & 常数/平衡与秘密串概率偏差 $\sim10^{-15}$；QFT vs FFT $\le1.9\times10^{-16}$ & 一致\\
+A & Shor（$N\le143$，整数 oracle） & 7 个 $N$，输出分布与 FFT 解析分布的 TV $\le2.5\times10^{-15}$ & 一致（仅验证算法正确性）\\
+A & GHZ 奇偶振荡 & $n\le24$，$\cos(n\phi)$ 偏差 $\le6\times10^{-15}$ & 一致\\
+A & 逻辑通道（17 比特电路 vs 9 比特 PTM） & 最大差 $\le2.1\times10^{-15}$（$L=4,16,32$） & 一致（两种独立计算）\\
+\midrule
+B & $p_L\propto p^{(d+1)/2}$ & $d{=}3$ 的 4 个码（steane/five/shor9/surface3）对数斜率 $1.997/1.999/2.000/1.998$ & 与理论 $=2$ 一致\\
+B & $\Lambda$ 随 $d$ 基本不变 & 重复码 $\varepsilon_Z(d)$ 指数下降；$L{=}16$、$T{=}10^3$：$\Lambda_{3\to5,5\to7,7\to9}=239,\,229,\,232$ & 与 Willow $\varepsilon_{3,5,7}$ 的 $\Lambda=2.14,\,2.12$ 的\textbf{形式}一致，数值不可比（见下）\\
+B & 多数表决公式 & $d{=}3$ 与不相干公式差 $1$--$6\%$；$d\ge5$ 低于公式 $0.4$--$0.85\times$（未诊断） & 部分一致\\
+B & 逻辑 $\varepsilon$ 对 $p_{\rm phys}$ 的阶 & surface3 变化误差：$\varepsilon_Z\propto p_{\rm phys}^{2.0}$；裸比特 $\propto p_{\rm phys}^{1}$ & 与 $d{=}3$ 码一致\\
+\midrule
+C & RCS 的 Porter--Thomas & 20 比特 20 周期，$\mathrm{XEB}_{\rm self}=0.999$ & 定性一致；\textbf{XEB 数值不可比}\\
+C & OTOC 光锥 & 首次偏离时间 $=$ 距离 $+1$（$n=16,22$） & 定性一致（硬件为 65 比特）\\
+\midrule
+D & 绝对逻辑错误率 & 仿真 $\varepsilon$ 由 $L$ 与 $m$ 位尾数决定，范围 $10^{-16}$--$10^{-2}$ & 不可比\\
+D & XEB $\approx0.025\%$、$10^{25}$ 年等 & 无噪声时 $F_{\rm XEB}\approx1$ & 不可比\\
+D & RSA-2048、ECC-256、Pinnacle 资源估算 & 只验证了 $N\le143$ 的 Shor 算法结构 & 不可比\\
+D & 实时译码延迟、泄漏、串扰 & 未建模 & 不可比\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{$\Lambda$：为什么数值上不能直接对照}
+\begin{table}[!htbp]
+\centering\small
+\caption{实验 $\Lambda$ 与本地模型的对应关系}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+实验 & 实验 $\Lambda$ & 本地模型能得到该 $\Lambda$ 的 $p_{\rm phys}$（表~\ref{tab:lambda}，\textbf{调参匹配}）& 本地独立输出（表~\ref{tab:vary_rep}）\\
+\midrule
+USTC Zuchongzhi 3.2 & $1.40(6)$ & $3.5\times10^{-2}$ & \multirow{4}{*}{$\Lambda_{3\to5}\approx0.34/p_{\rm phys}$}\\
+Google Willow & $2.14(2)$ & $2.1\times10^{-2}$ & \\
+（假想）& $4.0$ & $1.05\times10^{-2}$ & \\
+Quantinuum Helios 色码 & $12^{+3}_{-2}$ & $3.4\times10^{-3}$ & \\
+\bottomrule
+\end{tabular}
+\end{table}
+\begin{itemize}
+\item 左侧“匹配”列只说明：\textbf{把一个自由参数 $p_{\rm phys}$ 调到合适值，模型可以覆盖 $\Lambda\in[1.4,12]$}。这是拟合，不是预测，更不能解读为“器件的物理误差率等于该值”。
+\item 右侧是模型的独立输出：重复码下 $\Lambda$ 由 $p_{\rm phys}$ 唯一决定（$\Lambda_{3\to5}\,p_{\rm phys}=0.34$）。在 $p_{\rm phys}\approx5.6\times10^{-3}$ 时模型的 $\Lambda=60$--$77$，高于全部已检索实验的 $\Lambda$（$1.4$--$12$）；但 $p_{\rm phys}$ 不是任何器件的测得量，所以这\textbf{不能}解释为“模型比硬件更好”。模型只有数据层的\textbf{理想综合征提取}（code-capacity），没有门/测量/泄漏故障，这是二者差异的一个合理来源，但我没有做能把它定量切分的实验（见第 9 节）。
+\item 伪阈值：本模型相干 code-capacity 的盈亏平衡在 $L=32$ 与 $64$ 之间（约 $5\%$），而 IBM Gross 码电路级噪声模拟的伪阈值为 $0.0065$（arXiv:2308.07915）。两者模型不同，数值不可比；它们只共同说明\textbf{阈值定理意义下的“低于/高于”结构}存在。
+\end{itemize}
+
+\subsection{本地量子模拟效能评估}
+\begin{itemize}
+\item \textbf{正确性：}fp64 下与独立参考一致到 $10^{-15}$；误差随门数/周期近似线性增长（Grover $\sim7\times10^{-15}$/迭代；E4c $\sim4.7\times10^{-16}$/周期），没有指数放大。
+\item \textbf{吞吐：}RTX 4070 Ti SUPER 上 $n{=}20,\,22,\,24,\,26$ 的 fp64 基准门序列为 $917,\,555,\,104,\,26.3$ 门/秒；$n\ge22$ 后受显存带宽限制（$\sim2$ Gamp/s）。实测上限为 $n{=}26$（1 GB 态矢）。
+\item \textbf{规模墙（算术说明，非实测）：}fp64 态矢为 $2^n\times16$ B，所以 $n{=}53$ 为 $144$ PB，$n{=}65$ 为 $590$ EB。这就是硬件上 $65$--$100$ 比特实验无法用全态矢直接复现的原因；本报告对纠错部分改用精确逻辑通道，对算法部分只在 $n\le24$ 上验证。
+\item \textbf{长时运行：}静态误差层复合到 $10^9$ 周期仅需重复平方（毫秒级）；逐周期变化的 $10^5$ 周期复合，每个 $L$ 约 3 分钟；引擎逐周期全态矢模拟 $2\times10^4$ 周期（每个 $L$ 与精度）约 200--225 秒。
+\item \textbf{精度要求：}fp64 对所有长时实验充分；fp32 在 $2\times10^4$ 周期保持 $10^{-5}$ 量级的 Bloch 偏差；fp16/bf16 在 1000 周期内即达到 $0.07$--$0.69$，不适用于长时逻辑动力学（但在 E4e 的恒等映射测试中偏差不增长，说明结论取决于电路，不能一概而论）。
+\end{itemize}
+
+\subsection{总体回答}
+\begin{keybox}
+\begin{enumerate}[leftmargin=*,itemsep=2pt]
+\item \textbf{算法层（A 级）：}本地四元数引擎对 Grover、DJ/BV、QFT、Shor（$N\le143$）、GHZ 给出与解析理论一致的结果（机器精度级）。这意味着实验上所依赖的“算法输出分布”在无噪声极限下是可以被单机仿真复现的；但这\textbf{不验证量子加速}——仿真代价是 $2^n$，Shor 的 $N\le143$ 已需要 24 个比特。
+\item \textbf{纠错层（B 级）：}仿真复现了 $p_L\propto p^{(d+1)/2}$、$\Lambda$ 随距离近似不变、逻辑 $\varepsilon$ 对 $p_{\rm phys}$ 的二阶依赖，并能长时运行至 $10^9$ 周期（静态）与 $10^5$ 周期（变化）。\textbf{但绝对数值不可与实验比较。}
+\item \textbf{神经代理（E5）：}在静态情形下四元数极分解模型外推到 $T=10^6$ 周期仍达 $10^{-11}$（$L{=}4$，该处真值 $0.24$；线性最小二乘更好）；在逐周期变化情形，所有时不变代理都有 $O(0.04$--$0.1)$ 的外推误差。
+\item \textbf{不能下的结论：}不能说“本地仿真复现了 Willow/Helios 的逻辑错误率”或“验证了量子优势/RSA-2048 估算”。这些需要真实噪声与更大规模。
+\end{enumerate}
+\end{keybox}

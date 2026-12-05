@@ -1,0 +1,66 @@
+\section{仿真引擎：认证、精度阶梯与性能}
+
+\subsection{与独立参照的一致性（fp64）}
+\begin{table}[!htbp]
+\centering\small
+\caption{四元数引擎 vs. 独立 complex128 参考（随机 Clifford+T+旋转电路，含受控门）}
+\begin{tabular}{@{}rrcc@{}}
+\toprule
+$n$ & 门数 & 最大振幅误差 & 范数漂移\\
+\midrule
+2 & 70 & $5.0\times10^{-16}$ & $1.1\times10^{-15}$\\
+4 & 160 & $1.3\times10^{-15}$ & $2.7\times10^{-15}$\\
+8 & 320 & $6.7\times10^{-16}$ & $3.6\times10^{-15}$\\
+12 & 480 & $2.6\times10^{-16}$ & $6.4\times10^{-15}$\\
+16 & 640 & $9.0\times10^{-17}$ & $1.8\times10^{-15}$\\
+18 & 720 & $6.2\times10^{-17}$ & $5.8\times10^{-15}$\\
+\bottomrule
+\end{tabular}
+\end{table}
+可选的第二参照：作者的一个\textbf{未公开}精确态矢模拟器（本仓库不含）在 $n=8/12/16$ 上与本引擎的最大振幅差分别为 $8.0\times10^{-15}$、$4.1\times10^{-15}$、$2.5\times10^{-15}$（记录于 \code{results/e1\_engine.json} 的 \code{local\_cross} 键）；该项他人无法复现，故不计入可独立验证的结论，复现者只需依赖 complex128 参照。\code{tests/test\_qsv.py} 的 6 项测试（随机电路对 complex128、对可选外部精确模拟器、SWAP/置换、精度阶梯单调性、Bell 态 Pauli 期望、并行/顺序四元数扫描）中，5 项通过，1 项（外部模拟器）在其缺失时自动跳过。
+
+\subsection{精度阶梯：浮点位宽是唯一误差源}
+同一个 $n{=}10$、400 门电路，只改变数值表示：
+\begin{table}[!htbp]
+\centering\small
+\caption{精度阶梯（$1-F$ 为与 fp64 参考态的不保真度）}
+\begin{tabular}{@{}lcc@{\hspace{2.2em}}lcc@{}}
+\toprule
+配置 & $1-F$ & $\|\psi\|^2$ & 配置 \code{gate\_bits} & $1-F$ & $\|\psi\|^2$\\
+\midrule
+fp64 & $<10^{-13}$ & 1.0000 & 23 & $2.4\times10^{-14}$ & 1.0000\\
+fp32 & $8.3\times10^{-14}$ & 1.0000 & 10 & $2.4\times10^{-6}$ & 0.979\\
+fp16 & $6.1\times10^{-6}$ & 1.0005 & 7 & $1.2\times10^{-4}$ & 1.138\\
+bf16 & $4.1\times10^{-4}$ & 0.994 & 4 & $1.6\times10^{-2}$ & 10.27\\
+ & & & 3 & $3.6\times10^{-2}$ & 0.075\\
+ & & & 2 & $0.14$ & 60.0\\
+\bottomrule
+\end{tabular}
+\end{table}
+\begin{itemize}
+\item \code{gate\_bits}$=m$ 表示把每个门四元数的分量量化到 $m$ 位尾数（四舍五入到偶数）；此时\textbf{门不再是严格幺正的}，范数会随门数漂移（上表右列）。这正是“浮点重构编码”本身产生的相干误差，不含任何随机成分。
+\item \code{renorm\_gate=True} 会把量化后的门重新归一化为单位四元数，只保留\textbf{幺正}的相干误差（第 6 节使用此模式）。
+\item fp16/bf16 的存储舍入是对\textbf{整个态矢}的全局舍入，物理上并不对应任何门噪声，只能作为“算术精度压力测试”。
+\end{itemize}
+
+\subsection{吞吐与规模极限}
+\begin{table}[!htbp]
+\centering\small
+\caption{基准门序列的吞吐（门/秒）；GPU：RTX 4070 Ti SUPER，CPU：i7-14650HX}
+\begin{tabular}{@{}rrrrrrr@{}}
+\toprule
+$n$ & 态矢(fp64) & GPU fp64 & GPU fp32 & CPU fp64 & CPU fp32 & GPU 峰值\\
+\midrule
+16 & 1 MB & 1715 & 1535 & 1295 & 1478 & --\\
+20 & 16 MB & 917 & 1759 & 173 & 171 & 1.8--2.8 Gamp/s\\
+22 & 64 MB & 555 & 659 & 40.4 & 46.9 & 2.33 Gamp/s (fp64)\\
+24 & 256 MB & 104 & 111 & 8.8 & 9.4 & 1.75 Gamp/s\\
+26 & 1 GB & 26.3 & 27.3 & -- & -- & 1.76 Gamp/s\\
+\bottomrule
+\end{tabular}
+\end{table}
+\begin{itemize}
+\item $n\ge22$ 后受显存带宽限制（$\sim$2 Gamp/s 的有效振幅更新率），fp32 比 fp64 仅快约 $1$--$1.2\times$：瓶颈是访存次数而非算术精度。
+\item GPU 相对 CPU：$n{=}24$ 约 $12\times$（104 vs 8.8 门/秒）；$n{\le}16$ 时 CPU 与 GPU 相当（内核启动开销）。
+\item 态矢占 $2^{n+4}$ 字节（fp64）：$n{=}28$ 需 4 GB，加上同量级临时张量，16 GB 显存的实际上限推断约为 $n{=}28$（\textbf{未实测}）；本报告实测到 $n{=}26$。这是\textbf{态矢模拟}的指数墙，与硬件的 65--100 比特规模之间存在难以弥合的差距——所以第 6 节的纠错实验采用“精确逻辑通道”（保证对全部综合征分支求和）而不是更大的态矢。
+\end{itemize}

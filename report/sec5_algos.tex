@@ -1,0 +1,103 @@
+\section{量子优势算法族：本地四元数引擎的一致性检验}
+
+本节的判据只有一个：引擎输出是否等于\textbf{解析理论值 / 独立参照实现}。算法族选取自“量子优势叙事”中最常被引用的几类：振幅放大（Grover）、周期寻找（Shor）、查询复杂度（Deutsch--Jozsa / Bernstein--Vazirani）、QFT、纠缠（GHZ）、随机电路采样（RCS / XEB）与混沌诊断（OTOC / Loschmidt 回波）。所有运行均不注入任何外部噪声。
+
+\subsection{Grover：1608 次迭代后仍与解析公式一致}
+对 $n=4..22$，取最优迭代数 $k^\ast=\lfloor\pi/(4\theta)\rfloor$（$\sin\theta=2^{-n/2}$），逐次与 $\sin^2((2k{+}1)\theta)$ 比较：
+\begin{table}[!htbp]
+\centering\small
+\caption{Grover 搜索：最优迭代终点成功概率与全程最大偏差（fp64）}
+\begin{tabular}{@{}rrcccr@{}}
+\toprule
+$n$ & 迭代数 & $P_{\rm sim}$ & $P_{\rm theory}$ & 全程最大误差 & 耗时\\
+\midrule
+4 & 3 & 0.9613 & 0.9613 & $4.8\times10^{-15}$ & 0.0 s\\
+8 & 12 & 0.9999 & 0.9999 & $3.5\times10^{-14}$ & 0.1 s\\
+12 & 50 & 0.9999 & 0.9999 & $2.1\times10^{-13}$ & 0.6 s\\
+16 & 201 & 1.0000 & 1.0000 & $1.1\times10^{-12}$ & 3.8 s\\
+20 & 804 & 1.0000 & 1.0000 & $5.8\times10^{-12}$ & 20.5 s\\
+22 & 1608 & 1.0000 & 1.0000 & $1.3\times10^{-11}$ & 215.7 s\\
+\bottomrule
+\end{tabular}
+\end{table}
+误差随迭代数近似\textbf{线性}累积（$n\ge16$ 时每次迭代约 $6$--$8\times10^{-15}$），没有出现指数放大。
+
+\paragraph{长时运行（$n{=}14$，3 倍最优迭代数 = 300 次迭代）。}
+把算法超调到概率往复振荡的区间，检验“相干误差累积”：
+\begin{center}\small
+\begin{tabular}{@{}lccc@{}}
+\toprule
+精度 & fp64 & fp32 & fp16 / bf16\\
+\midrule
+最大误差 & $1.5\times10^{-12}$ & $7.2\times10^{-7}$ & $1.2\times10^{-2}$ / $0.109$\\
+终态 $\|\psi\|^2$ & $0.99999999999985$ & $0.9999999267$ & $1.0064$ / $0.9299$\\
+\bottomrule
+\end{tabular}
+\end{center}
+fp32 之下仍可用（$10^{-6}$）；fp16/bf16 在数百次迭代内范数失控，结果不可信——\textbf{这是算术精度的结论，不是量子物理的结论}。
+
+\subsection{Deutsch--Jozsa、Bernstein--Vazirani、QFT}
+\begin{itemize}
+\item \textbf{DJ}（$n=8,16,22$）：常数函数 $P(0^n)=1-O(10^{-15})$；平衡函数 $P(0^n)=4.8\times10^{-35}$、$2.9\times10^{-37}$、$5.8\times10^{-39}$（理论值严格为 0）。
+\item \textbf{BV}（$n=8,16,22$，秘密串 $184,\,35296,\,3234834$）：$P(\text{secret})=1-O(10^{-15})$，一次“查询”恢复全部比特。
+\item \textbf{QFT} 与 \code{numpy.fft}（随机输入，$n=6..20$）：最大误差 $1.9\times10^{-16}\to7.8\times10^{-18}$（随 $n$ 下降，因为振幅 $\sim2^{-n/2}$）。
+\end{itemize}
+
+\subsection{Shor 因子分解：精确（整数）模幂 oracle}
+用基底置换实现 $|x\rangle|y\rangle\mapsto|x\rangle|y\oplus a^x\bmod N\rangle$（纯整数运算），计数寄存器 $t=2n$ 位，QFT 后对\textbf{完整输出分布}求和（不抽样），并以独立 FFT 解析分布作参照。
+\begin{table}[!htbp]
+\centering\small
+\caption{Shor：周期恢复/分解概率 vs. 理论，总比特数 $=t+n$}
+\begin{tabular}{@{}rrrrcccc@{}}
+\toprule
+$N$ & $a$ & 阶 $r$ & 比特 & $P_{\rm sim}$ & $P_{\rm theory}$ & TV 距离 & 门数\\
+\midrule
+15 & 7 & 4 & 12 & 1.0000 & 1.0000 & $1.2\times10^{-15}$ & 49\\
+21 & 2 & 6 & 15 & 0.9829 & 0.9829 & $1.6\times10^{-15}$ & 71\\
+35 & 2 & 12 & 18 & 0.9054 & 0.9054 & $2.0\times10^{-15}$ & 97\\
+55 & 2 & 20 & 18 & 0.8678 & 0.8678 & $2.0\times10^{-15}$ & 97\\
+77 & 2 & 30 & 21 & 0.8558 & 0.8558 & $2.2\times10^{-15}$ & 127\\
+91 & 2 & 12 & 21 & 0.9081 & 0.9081 & $2.2\times10^{-15}$ & 127\\
+143 & 2 & 60 & 24 & 0.7910 & 0.7910 & $2.5\times10^{-15}$ & 161\\
+\bottomrule
+\end{tabular}
+\end{table}
+七个 $N$ 全部与理论一致到 $10^{-14}$ 以内。需要明确两点：(i) 这里的“门数”是简化 oracle 的门数，\textbf{不是}可容错的 Toffoli/T 门数；(ii) 经典态矢模拟在 $N{\sim}10^2$ 即触及 24 比特，说明该方法是验证“算法正确性”，而不是“展示优势”。
+
+\subsection{GHZ 与相位灵敏度（Heisenberg 缩放）}
+$n=8,16,24$：GHZ 主体布居 $1-2\times10^{-16}$；奇偶性振荡 $\langle P\rangle=\cos(n\phi)$ 的偏差 $2.1,\,3.7,\,6.0\times10^{-15}$。相位灵敏度正比于 $n$ 的 Heisenberg 极限在引擎中被精确再现。
+
+\subsection{随机电路采样（RCS）与交叉熵基准（XEB）}
+4$\times$5 网格（20 比特），20 个周期，随机单比特 $\{\sqrt X,\sqrt Y,\sqrt{(X{+}Y)/\sqrt2}\}$（相邻周期不重复）与四相位 CZ 图案。以引擎的 fp64 理想分布为基准，各配置的线性 XEB 保真度 $F_{\rm XEB}$ 与总变差距离 TV 如下：
+\begin{table}[!htbp]
+\centering\small
+\caption{RCS（20 比特、20 周期）：精度配置对 $F_{\rm XEB}$ 与 TV 的影响}
+\begin{tabular}{@{}lccc@{\hspace{2em}}lcc@{}}
+\toprule
+配置 & $F_{\rm XEB}$ & TV & & 配置 & $F_{\rm XEB}$ & TV\\
+\midrule
+fp64 & 1.0000 & $2.2\times10^{-14}$ & & gate\_bits 12 & 0.999999 & $1.9\times10^{-4}$\\
+fp32 & 1.0000 & $2.5\times10^{-7}$ & & gate\_bits 8 & 1.000001 & $3.1\times10^{-4}$\\
+fp16 & 0.99998 & $2.0\times10^{-3}$ & & gate\_bits 6 & 0.99896 & $1.6\times10^{-2}$\\
+bf16 & 0.99898 & $1.6\times10^{-2}$ & & gate\_bits 4 & 0.9909 & $4.7\times10^{-2}$\\
+ & & & & gate\_bits 3 & 0.9743 & $8.1\times10^{-2}$\\
+ & & & & gate\_bits 2 & 0.8904 & $0.165$\\
+\bottomrule
+\end{tabular}
+\end{table}
+说明：(i) \code{gate\_bits}=1 与 2 的结果相同，因为 \code{renorm\_gate} 把退化的量化门重新归一化回对称 $\sqrt X$ 四元数；(ii) 理想电路的自交叉熵 $\mathrm{XEB}_{\rm self}=0.999$ 说明电路已经进入 Porter--Thomas 区；(iii) 硬件上随机电路采样的 XEB 极小（例如祖冲之 3.0，83 比特 $\times$ 32 周期：$\approx0.025\%$，见第 3 节），它来自随机\textbf{物理}噪声的指数累积，本地\textbf{无法也不应}用浮点舍入去“复现”这个数字——浮点舍入产生的是确定性的相干偏差，$F_{\rm XEB}$ 在 6 比特尾数下仍 $>0.99$。
+
+\subsection{混沌诊断：Loschmidt 回波与 OTOC}
+被踢伊辛 Floquet 电路（$\theta_{ZZ}{=}0.9$，$h_x{=}0.8$，$h_z{=}0.6$，加 $0.05$ 的\textbf{确定性}种子扰动，非噪声）。
+\begin{itemize}
+\item \textbf{Loschmidt 回波}（$n{=}16$，$T{=}12$）：fp64 恒为 $1.00000000$，fp32 $1.00000008$，fp16 $0.99930$，bf16 $0.99896$。回波保持于 1 说明正向 + 逆向 Floquet 层的四元数乘积是\textbf{严格互逆}的。
+\item \textbf{OTOC}（蝴蝶算符在 $b$，测量在 $m$）：$n{=}16$（$b{=}4,m{=}8$）在 $t=0..4$ 恒为 $0.36236$，$t{=}5$ 起偏离；$n{=}22$（$b{=}8,m{=}11$）在 $t=0..3$ 恒为 $0.07074$，$t{=}4$ 起偏离。两者的\textbf{首次偏离时间 $=$ 距离 $+1$}，与一维最近邻耦合的光锥（速度 1 格/周期）一致。$T{=}12$ 时 $n{=}16$ 的 OTOC：fp64 与 fp32 为 $0.3555$，fp16 $0.3557$，bf16 $0.3572$。
+\end{itemize}
+Willow 的 OTOC（``Quantum Echoes''）实验在 65 比特上完成；本引擎仅在 $n\le22$ 上验证了\textbf{同类物理量的光锥与可逆性结构}，量级上的差距必须如实陈述。
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\linewidth]{fig_e2.png}
+\caption{算法族一致性。(a) Grover 最优轮数下与解析公式的最大偏差；(b) 3 倍最优迭代数下各精度的漂移；(c) Shor 模拟概率与理论；(d) RCS 的 $F_{\rm XEB}$ 随深度与精度的变化；(e) OTOC（类``量子回声''）；(f) Loschmidt 回波偏离。}
+\label{fig:e2}
+\end{figure}
